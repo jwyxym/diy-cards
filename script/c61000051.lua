@@ -1,8 +1,8 @@
 -- 云剑·崩雪（ID: 61000051）通常陷阱
 -- 效果文本：
 --   这个卡名的①②的效果1回合只能有1次使用其中任意1个。自己回合，这张卡的发动从手卡也能用。
---   ①：连锁3以后才能发动。从自己卡组上面把这张卡的发动时积累的连锁数量的卡送去墓地。连锁「云剑」卡的效果把这张卡发动的场合，可以再给与对方基本分这张卡的发动时积累的连锁中「云剑」卡的数量×400的伤害。
---   ②：这张卡在墓地存在，自己在连锁2以后把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
+--   ①：连锁2以后才能发动。从自己卡组上面把这张卡的发动时积累的连锁数量的卡送去墓地。连锁「云剑」卡的效果把这张卡发动的场合，可以再给与对方基本分这张卡的发动时积累的连锁中「云剑」卡的数量×400的伤害。
+--   ②：这张卡在墓地存在，自己在把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
 local s,id,o=GetID()
 s.setcode=0xa7c0
 
@@ -45,9 +45,9 @@ function s.handcon(e)
 	return Duel.GetTurnPlayer()==e:GetHandlerPlayer()
 end
 
--- 连锁3以后（自己作为连锁3以上发动）
+-- 连锁2以后（自己作为连锁2以上发动）
 function s.con1(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetCurrentChain()>=2
+	return Duel.GetCurrentChain()>=1
 end
 
 function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -78,9 +78,9 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	if yj>0 then Duel.Damage(1-tp,yj*400,REASON_EFFECT) end
 end
 
--- ② 条件：连锁2以后、自己把「云剑」卡的效果发动
+-- ② 条件：自己把「云剑」卡的效果发动
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
-	if ev<2 or re==nil then return false end
+	if re==nil then return false end
 	local h=re:GetHandler()
 	return h~=nil and h:IsSetCard(s.setcode) and h:GetControler()==tp
 end

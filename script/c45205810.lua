@@ -45,11 +45,11 @@ end
 function s.eqfilter(c,tp)
 	if not c:IsType(TYPE_MONSTER) then return false end
 	local ok=false
-	if c:IsSetCard(0x1FC6) then ok=true end
+	if c:IsSetCard(0xD56) then ok=true end
 	if c:IsType(TYPE_FLIP) and c:IsLevelBelow(2) then ok=true end
 	if not ok then return false end
 	if c:IsLocation(LOCATION_DECK) then
-		return c:IsSetCard(0x1FC6)
+		return c:IsSetCard(0xD56)
 	end
 	if c:IsLocation(LOCATION_GRAVE) then
 		return true

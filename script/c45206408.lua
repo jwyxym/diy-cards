@@ -60,7 +60,7 @@ function s.matfilter1(c)
 end
 
 function s.matfilter2(c)
-	return (c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER)) 
+	return (c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER)) 
 		or c:IsCode(8508055) 
 		or c:GetOwner()~=c:GetControler()
 end
@@ -75,7 +75,7 @@ function s.spcon(e,c)
 end
 
 function s.relfilter(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk,c)

@@ -26,7 +26,7 @@ end
 
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
     if rp==tp or not re:IsActiveType(TYPE_MONSTER) then return false end
-    -- 从手卡发动时，额外要求对方场上有卡
+    -- 从手卡发动时，额外要求对方场上有卡（发动时仍在手卡，可正常判断）
     if e:GetHandler():IsLocation(LOCATION_HAND) then
         return Duel.IsExistingMatchingCard(s.truefilter,tp,0,LOCATION_ONFIELD,1,nil)
     end
@@ -47,8 +47,9 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
     if chk==0 then return rc:IsRelateToEffect(re) and rc:IsAbleToRemove() end
     Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
     Duel.SetOperationInfo(0,CATEGORY_REMOVE,rc,1,0,0)
-    -- 标记是否从手卡发动
-    if e:GetHandler():IsLocation(LOCATION_HAND) then
+    
+    -- 【修复】：在 target 阶段卡已经离开手卡，改用发动位置或上一步位置判断
+    if e:GetHandler():GetActivateLocation()==LOCATION_HAND or e:GetHandler():IsPreviousLocation(LOCATION_HAND) then
         e:SetLabel(1)
     else
         e:SetLabel(0)
@@ -66,13 +67,15 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
             local code=rc:GetCode()
             if Duel.SelectYesNo(1-tp,aux.Stringid(id,2)) then
                 local zones=LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA+LOCATION_GRAVE
+                -- 【修复】：第5个参数 nocheck 设为 true，无视召唤条件寻找同名卡
                 local tg=Duel.GetMatchingGroup(function(c)
-                    return c:GetCode()==code and c:IsCanBeSpecialSummoned(e,0,1-tp,false,false)
+                    return c:GetCode()==code and c:IsCanBeSpecialSummoned(e,0,1-tp,false,true)
                 end,1-tp,zones,0,nil)
                 if #tg>0 then
                     Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_SPSUMMON)
                     local sg=tg:Select(1-tp,1,1,nil)
-                    Duel.SpecialSummon(sg,0,1-tp,1-tp,false,false,POS_FACEUP)
+                    -- 【修复】：第6个参数 nocheck 设为 true，无视条件特召
+                    Duel.SpecialSummon(sg,0,1-tp,1-tp,false,true,POS_FACEUP)
                 end
             end
         end

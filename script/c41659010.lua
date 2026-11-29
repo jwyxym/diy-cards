@@ -66,13 +66,13 @@ function s.tg(e,tp,eg,ep,ev,re,r,rp,chk)
 		end
 	end
 	e:SetLabel(op)
+	Duel.RegisterFlagEffect(tp,({id+30000,id+40000,id+50000})[op+1],RESET_PHASE+PHASE_END,0,1)
 	if op==0 then
 		Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_EXTRA)
 	end
 end
 function s.op(e,tp,eg,ep,ev,re,r,rp)
 	local op=e:GetLabel()
-	Duel.RegisterFlagEffect(tp,({id+30000,id+40000,id+50000})[op+1],RESET_PHASE+PHASE_END,0,1)
 	if op==0 then
 		s.aop(e,tp,eg,ep,ev,re,r,rp)
 	elseif op==1 then
@@ -100,7 +100,7 @@ function s.bop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_UNRELEASABLE_EFFECT)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e1:SetTargetRange(LOCATION_MZONE,0)
+	e1:SetTargetRange(LOCATION_ONFIELD,0)
 	e1:SetTarget(aux.TargetBoolFunction(Card.IsSetCard,0xe99))
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	Duel.RegisterEffect(e1,tp)
@@ -121,7 +121,7 @@ function s.aclimit(e,re,tp)
 		local ce=Duel.GetChainInfo(i,CHAININFO_TRIGGERING_EFFECT)
 		if ce then
 			local h=ce:GetHandler()
-			if h and h:IsSetCard(0xe99) and h:IsControler(1-tp) and h:IsLocation(LOCATION_MZONE) then
+			if h and h:IsSetCard(0xe99) and h:IsControler(1-tp) and h:IsLocation(LOCATION_ONFIELD) then
 				return true
 			end
 		end
@@ -134,7 +134,7 @@ function s.cop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.gfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_EXTRA,0,9,9,nil)
 	if g:GetCount()<9 then return end
 	Duel.ConfirmCards(1-tp,g)
-	local og=Duel.GetMatchingGroup(Card.IsAbleToRemove,tp,1-tp,LOCATION_ONFIELD,0,nil)
+	local og=Duel.GetMatchingGroup(Card.IsAbleToRemove,tp,0,LOCATION_ONFIELD,nil)
 	if og:GetCount()==0 then return end
 	Duel.Remove(og,POS_FACEUP,REASON_EFFECT)
 	local rg=Duel.GetOperatedGroup():Filter(Card.IsLocation,nil,LOCATION_REMOVED)

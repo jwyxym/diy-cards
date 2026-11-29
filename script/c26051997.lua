@@ -15,7 +15,7 @@ function s.initial_effect(c)
     e1:SetCode(EFFECT_CANNOT_RELEASE)
     e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
     e1:SetRange(LOCATION_SZONE)
-    e1:SetTargetRange(0,1) -- 只限制对方玩家解放
+    e1:SetTargetRange(0,1) -- 【修复】0=不影响自己，1=限制对方
     e1:SetTarget(s.rellimit)
     c:RegisterEffect(e1)
 
@@ -24,7 +24,7 @@ function s.initial_effect(c)
     e2:SetType(EFFECT_TYPE_FIELD)
     e2:SetCode(EFFECT_UPDATE_ATTACK)
     e2:SetRange(LOCATION_SZONE)
-    e2:SetTargetRange(0,1) -- 对方场上的怪兽
+    e2:SetTargetRange(0,LOCATION_MZONE)
     e2:SetValue(s.atkval)
     c:RegisterEffect(e2)
 
@@ -48,7 +48,9 @@ function s.atkfilter(c)
     return c:IsFaceup() and c:IsSetCard(0x910)
 end
 function s.atkval(e,c)
-    return -Duel.GetMatchingGroupCount(s.atkfilter,c:GetControler(),LOCATION_MZONE,0,nil)*100
+    -- 【修复】改为 e:GetHandlerPlayer()，确保根据自己场上的本家数量下降
+    local tp = e:GetHandlerPlayer()
+    return -Duel.GetMatchingGroupCount(s.atkfilter,tp,LOCATION_MZONE,0,nil)*100
 end
 
 function s.thfilter(c)

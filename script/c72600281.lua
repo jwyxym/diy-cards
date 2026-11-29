@@ -22,7 +22,8 @@ function s.initial_effect(c)
 	e2:SetRange(LOCATION_GRAVE)
 	e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
 	e2:SetHintTiming(0,TIMING_END_PHASE)
-	e2:SetCountLimit(1,id) 
+	e2:SetCountLimit(1,id)
+	e2:SetCondition(s.thcon)
 	e2:SetTarget(s.thdtg)
 	e2:SetOperation(s.thdop)
 	c:RegisterEffect(e2)
@@ -52,7 +53,7 @@ function s.checkop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function s.cfilter(c)
-	return c:IsFaceup() and c:IsRace(RACE_FIEND) and c:IsAttribute(ATTRIBUTE_DARK) and c:IsAbleToHand()
+	return c:IsFaceup() and c:IsRace(RACE_FIEND) and c:IsAttribute(ATTRIBUTE_DARK+ATTRIBUTE_WIND) and c:IsAbleToHand()
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return false end
@@ -70,6 +71,12 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tg:GetCount()>0 then
 		Duel.SendtoHand(tg,nil,REASON_EFFECT)
 	end
+end
+function s.rccfilter(c)
+	return c:IsFaceup() and c:IsCode(72600251) or (c:IsType(TYPE_FUSION+TYPE_SYNCHRO) and c:IsRace(RACE_FIEND) and c:IsLevelAbove(8))
+end
+function s.thcon(e,tp,eg,ep,ev,re,r,rp)
+	return Duel.IsExistingMatchingCard(s.rccfilter,tp,LOCATION_ONFIELD,0,1,nil)
 end
 function s.tdfilter(c)
 	return aux.IsCodeListed(c,72600251) and c:IsAbleToDeck()

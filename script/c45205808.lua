@@ -44,7 +44,7 @@ function s.initial_effect(c)
 end
 
 function s.spfilter1(c,e,tp)
-	return c:IsSetCard(0x1FC6) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
+	return c:IsSetCard(0xD56) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 end
 
 function s.sptg1(e,tp,eg,ep,ev,re,r,rp,chk)

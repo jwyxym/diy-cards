@@ -57,7 +57,7 @@ end
 -- ================= 融合素材与特召手续 =================
 
 function s.matfilter1(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER)
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER)
 end
 
 function s.matfilter2(c)

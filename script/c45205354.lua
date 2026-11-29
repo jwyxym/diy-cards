@@ -56,7 +56,7 @@ end
 
 -- 融合怪兽过滤
 function s.filter2(c,e,tp,m,f,chkf)
-	return c:IsSetCard(0x1D5C) and c:IsType(TYPE_FUSION) and (not f or f(c))
+	return c:IsSetCard(0xD50) and c:IsType(TYPE_FUSION) and (not f or f(c))
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false) 
 		and c:CheckFusionMaterial(m,nil,chkf)
 end
@@ -129,7 +129,7 @@ end
 --==================== ②控制牌顶 ====================
 function s.reasoncon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsExistingMatchingCard(Card.IsFaceup,tp,LOCATION_MZONE,0,1,nil)
-		and Duel.IsExistingMatchingCard(Card.IsSetCard,tp,LOCATION_MZONE,0,1,nil,0x1D5C)
+		and Duel.IsExistingMatchingCard(Card.IsSetCard,tp,LOCATION_MZONE,0,1,nil,0xD50)
 end
 
 function s.reasontg(e,tp,eg,ep,ev,re,r,rp,chk)

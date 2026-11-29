@@ -38,7 +38,7 @@ function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.thfilter(c)
-	return c:IsSetCard(0x6A19) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
+	return c:IsSetCard(0xD57) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
 
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -57,24 +57,27 @@ end
 
 function s.spfilter(c,e,tp)
 	if c:IsLocation(LOCATION_EXTRA) then
-		return c:IsFaceup() and c:IsSetCard(0x6A19) and c:IsType(TYPE_PENDULUM)
+		return c:IsFaceup() and c:IsSetCard(0xD57) and c:IsType(TYPE_PENDULUM)
 			and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 	else
-		return c:IsSetCard(0x6A19) and c:IsType(TYPE_PENDULUM)
+		return c:IsSetCard(0xD57) and c:IsType(TYPE_PENDULUM)
 			and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 	end
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	local zone=0x7f
-	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE,tp,LOCATION_REASON_TOFIELD,zone)>0
+	local c=e:GetHandler()
+	local zone=c:GetLinkedZone(tp)
+	if chk==0 then return zone~=0
+		and Duel.GetLocationCount(tp,LOCATION_MZONE,tp,LOCATION_REASON_TOFIELD,zone)>0
 		and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA,0,1,nil,e,tp) end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA)
 end
 
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	local zone=0x7f
-	if Duel.GetLocationCount(tp,LOCATION_MZONE,tp,LOCATION_REASON_TOFIELD,zone)<=0 then return end
+	local c=e:GetHandler()
+	local zone=c:GetLinkedZone(tp)
+	if zone==0 or Duel.GetLocationCount(tp,LOCATION_MZONE,tp,LOCATION_REASON_TOFIELD,zone)<=0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil,e,tp)
 	if #g>0 then

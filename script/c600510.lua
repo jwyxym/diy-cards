@@ -19,6 +19,7 @@ function s.initial_effect(c)
 	eff:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	eff:SetRange(LOCATION_MZONE)
 	eff:SetCode(EFFECT_ACTIVATE_COST)
+	eff:SetTargetRange(0,1)
 	eff:SetCost(s.costchk)
 	eff:SetOperation(s.costop)
 	local e4=Effect.CreateEffect(c)
@@ -31,8 +32,10 @@ function s.initial_effect(c)
 	local e5=Effect.CreateEffect(c)
 	e5:SetDescription(aux.Stringid(id,1))
 	e5:SetCategory(CATEGORY_HANDES+CATEGORY_DAMAGE)
-	e5:SetType(EFFECT_TYPE_IGNITION)
+	e5:SetType(EFFECT_TYPE_QUICK_O)
 	e5:SetRange(LOCATION_SZONE)
+	e5:SetCode(EVENT_FREE_CHAIN)
+	e5:SetHintTiming(0,TIMING_END_PHASE)
 	e5:SetCountLimit(2,id+id)
 	e5:SetCondition(s.discardcon)
 	e5:SetTarget(s.discardtg)
@@ -52,7 +55,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e7)
 end
 function s.costchk(e,te_or_c,tp)
-	local ct=Duel.GetFlagEffect(tp,id)
+	local ct=Duel.GetMatchingGroupCount(s.eftg,tp,LOCATION_MZONE,0,nil)
 	return Duel.CheckLPCost(tp,ct*100)
 end
 function s.costop(e,tp,eg,ep,ev,re,r,rp)
@@ -70,13 +73,13 @@ function s.alllinkfilter(c)
 end
 function s.discardcon(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(s.alllinkfilter,tp,LOCATION_MZONE,0,nil)
-	return #g==Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)
+	return #g>0 and #g==Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)
 end
 function s.discardtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 end
 function s.discardop(e,tp,eg,ep,ev,re,r,rp)
-	if  Duel.GetMatchingGroupCount(Card.IsDiscardable,1-tp,0,LOCATION_HAND,nil,REASON_EFFECT)>0 and Duel.SelectYesNo(1-tp,aux.Stringid(id,3)) then
+	if Duel.GetMatchingGroupCount(Card.IsDiscardable,tp,0,LOCATION_HAND,nil,REASON_EFFECT)>0 and Duel.SelectYesNo(1-tp,aux.Stringid(id,3)) then
 		Duel.DiscardHand(1-tp,aux.TRUE,1,1,REASON_EFFECT+REASON_DISCARD,nil)
 	else
 		Duel.SetLP(1-tp,Duel.GetLP(1-tp)-500)
@@ -90,7 +93,7 @@ function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_DECK)
 end
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
 	local g=Duel.SelectMatchingCard(tp,s.tgfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if #g>0 then
 		Duel.Remove(g,POS_FACEUP,REASON_EFFECT)

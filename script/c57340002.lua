@@ -28,6 +28,9 @@ end
 function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	Duel.Damage(1-tp,400,REASON_EFFECT)
+	--自己回合只要3张，对方回合要5张
+	local need=5
+	if Duel.GetTurnPlayer()==tp then need=3 end
 	local mg=Duel.GetMatchingGroup(s.revfilter,tp,LOCATION_HAND+LOCATION_MZONE+LOCATION_SZONE+LOCATION_GRAVE,0,nil)
 	local names={}
 	local ct=0
@@ -38,11 +41,11 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 			ct=ct+1
 		end
 	end
-	if ct<3 then return end
+	if ct<need then return end
 	if not Duel.IsExistingMatchingCard(s.disfilter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil,c) then return end
 	if not Duel.SelectYesNo(tp,aux.Stringid(id,1)) then return end
 	local sg=Group.CreateGroup()
-	for i=1,3 do
+	for i=1,need do
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)
 		local g=mg:Select(tp,1,1,nil)
 		local tc=g:GetFirst()
@@ -52,7 +55,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 		mg:RemoveCard(tc)
 		mg=mg:Filter(function(dc) return dc:GetCode()~=code end,nil)
 	end
-	if sg:GetCount()<3 then return end
+	if sg:GetCount()<need then return end
 	Duel.ConfirmCards(1-tp,sg)
 	Duel.ShuffleHand(tp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISABLE)

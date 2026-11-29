@@ -2,6 +2,12 @@
 local s,id,o=GetID()
 function s.initial_effect(c)
 	aux.AddCodeList(c,61000030)
+	local e0=Effect.CreateEffect(c)
+	e0:SetDescription(aux.Stringid(id,4))
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetCode(EFFECT_TRAP_ACT_IN_HAND)
+	e0:SetCondition(s.handcon)
+	c:RegisterEffect(e0)
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DISABLE)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
@@ -29,6 +35,12 @@ function s.copyfilter(c,tp)
 end
 function s.cfilter(c)
 	return c:IsFaceup() and c:IsRace(RACE_WYRM) and c:IsAttribute(ATTRIBUTE_WATER)
+end
+function s.lkfilter(c)
+	return c:IsFaceup() and c:IsRace(RACE_WYRM) and c:IsType(TYPE_LINK)
+end
+function s.handcon(e)
+	return Duel.IsExistingMatchingCard(s.lkfilter,e:GetHandlerPlayer(),LOCATION_MZONE,LOCATION_MZONE,1,nil)
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local b1=Duel.IsExistingTarget(aux.NegateMonsterFilter,tp,0,LOCATION_MZONE,1,nil)

@@ -1,5 +1,5 @@
 --侦探助手-华生 (45205330)
---字段代码: 0x1D5C (侦探)
+--字段代码: 0xD50 (侦探)
 
 local s,id=GetID()
 
@@ -46,7 +46,7 @@ end
 
 -- ★★★ 连接素材过滤：4星以上的侦探怪兽 ★★★
 function s.matfilter(c, lc, tp, sg)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_MONSTER) and c:GetLevel()>=4
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER) and c:GetLevel()>=4
 end
 
 --①效果连接召唤判断
@@ -56,7 +56,7 @@ end
 
 --①效果特召目标筛选
 function s.spfilter(c,e,tp)
-    return c:IsSetCard(0x1D5C) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+    return c:IsSetCard(0xD50) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 
 --①效果目标
@@ -78,5 +78,5 @@ end
 
 --②效果目标筛选（连接端的侦探怪兽）
 function s.tgfilter(e,c)
-    return c:IsFaceup() and c:IsSetCard(0x1D5C) and e:GetHandler():GetLinkedGroup():IsContains(c)
+    return c:IsFaceup() and c:IsSetCard(0xD50) and e:GetHandler():GetLinkedGroup():IsContains(c)
 end

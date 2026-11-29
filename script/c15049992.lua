@@ -3,9 +3,8 @@
 -- 「赞颂音乐的人偶」(15040037) 卡名记述
 local s,id=GetID()
 function s.initial_effect(c)
-    aux.AddCodeList(c,15040037)  -- 此卡记述「赞颂音乐的人偶」
     c:EnableReviveLimit()
-
+    aux.AddCodeList(c,15040037)  -- 此卡记述「赞颂音乐的人偶」
     -- 手动超量召唤：记述「赞颂音乐的人偶」的6星怪兽2只以上
     local e0=Effect.CreateEffect(c)
     e0:SetType(EFFECT_TYPE_FIELD)
@@ -33,7 +32,6 @@ function s.initial_effect(c)
     c:RegisterEffect(e1)
 
     -- ② 1回合最多3次，场上超量素材被取除时，场上1张卡回到手卡
-    -- 改为监听多个离场事件，并检查离开前位置为 LOCATION_OVERLAY
     local e2=Effect.CreateEffect(c)
     e2:SetDescription(aux.Stringid(id,1))
     e2:SetCategory(CATEGORY_TOHAND)
@@ -77,12 +75,11 @@ function s.xyzfilter(c)
     return c:IsLevel(6) and aux.IsCodeListed(c,15040037)
 end
 
--- 超量召唤条件
+-- 超量召唤条件：移除 GetLocationCount 限制，因为叠放不需要空地
 function s.xyzcon(e,c)
     if c==nil then return true end
     local tp=c:GetControler()
-    return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-        and Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_MZONE,0,2,nil)
+    return Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_MZONE,0,2,nil)
 end
 
 -- 超量召唤目标

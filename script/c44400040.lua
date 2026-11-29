@@ -94,11 +94,13 @@ end
 function s.sptg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		return Duel.GetFlagEffect(tp,id+100)==0
+			and Duel.GetFlagEffect(tp,id+300)==0 -- 防递归：同一连锁内只能发动一次
 			and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 			and Duel.IsExistingMatchingCard(s.spfilter2,tp,LOCATION_SZONE+LOCATION_GRAVE,0,1,nil,e,tp)
 	end
 	-- 发动时立即打上本回合限制标记
 	Duel.RegisterFlagEffect(tp,id+100,RESET_PHASE+PHASE_END,0,1)
+	Duel.RegisterFlagEffect(tp,id+300,RESET_CHAIN,0,1) -- 防递归：连锁结束前重置
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_SZONE+LOCATION_GRAVE)
 end
 
@@ -175,7 +177,9 @@ function s.eqtg3(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chk==0 then
 		return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
 			and Duel.IsExistingTarget(s.eqfilter3,tp,LOCATION_MZONE,0,1,nil)
+			and Duel.GetFlagEffect(tp,id+200)==0 -- 防递归：同一连锁内只能触发一次
 	end
+	Duel.RegisterFlagEffect(tp,id+200,RESET_CHAIN,0,1) -- 防递归：连锁结束前重置
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
 	Duel.SelectTarget(tp,s.eqfilter3,tp,LOCATION_MZONE,0,1,1,nil)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,e:GetHandler(),1,0,0)

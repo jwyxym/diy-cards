@@ -75,7 +75,7 @@ end
 -- 自诉精准判定
 function s.splimit(e,c,tp,sumtp,sumpos)
 	if sumtp and (sumtp & LOCATION_EXTRA) ~= 0 then
-		return not (c:IsSetCard(0x1fa3) or c:GetOwner()~=e:GetHandlerPlayer())
+		return not (c:IsSetCard(0xD55) or c:GetOwner()~=e:GetHandlerPlayer())
 	end
 	return false
 end
@@ -84,12 +84,12 @@ end
 
 -- 解放过滤：手卡/场上的本家怪兽
 function s.rlfilter2(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
 end
 
 -- 回收过滤：墓地/除外的本家怪兽
 function s.tdfilter(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsAbleToDeck()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsAbleToDeck()
 end
 
 function s.rltg2(e,tp,eg,ep,ev,re,r,rp,chk)

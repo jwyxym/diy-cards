@@ -37,7 +37,7 @@ end
 
 -- ① 特召处理
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1F7A) and c:IsType(TYPE_MONSTER) 
+	return c:IsSetCard(0xD54) and c:IsType(TYPE_MONSTER) 
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 
@@ -70,7 +70,7 @@ end
 
 -- 检索
 function s.thfilter(c)
-	return c:IsSetCard(0x1F7A) and c:IsAbleToHand()
+	return c:IsSetCard(0xD54) and c:IsAbleToHand()
 end
 
 -- ② 处理

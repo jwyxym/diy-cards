@@ -6,19 +6,19 @@ local s, id = GetID()
 function s.initial_effect(c)
     c:EnableReviveLimit()
 
-    -- 1. 基础超量：12星×3（官方库）
-    aux.AddXyzProcedure(c, nil, 12, 3)
+    -- 1. 基础超量召唤：12星怪兽×3
+    aux.AddXyzProcedure(c, nil, 12, 3) 
 
-    -- 2. 特殊重叠：纯手写（不判定空地）
+    -- 2. 特殊重叠：在自己场上的1只12星「露法丝·玛法尔」上重叠
     local e_special = Effect.CreateEffect(c)
-    e_special:SetDescription(aux.Stringid(id, 2))
+    e_special:SetDescription(aux.Stringid(id, 2)) -- 如果CDB没写这段文本，可能会显示问号，不影响运行
     e_special:SetType(EFFECT_TYPE_FIELD)
     e_special:SetCode(EFFECT_SPSUMMON_PROC)
-    e_special:SetProperty(EFFECT_FLAG_UNCOPYABLE + EFFECT_FLAG_CANNOT_DISABLE)
+    e_special:SetProperty(EFFECT_FLAG_UNCOPYABLE + EFFECT_FLAG_CANNOT_DISABLE + EFFECT_FLAG_SPSUM_PARAM)
     e_special:SetRange(LOCATION_EXTRA)
     e_special:SetTargetRange(POS_FACEUP_ATTACK, 0)
-    e_special:SetValue(SUMMON_TYPE_XYZ) 
-    e_special:SetCountLimit(1, id + 100) 
+    e_special:SetValue(SUMMON_TYPE_XYZ) -- 标记为正规超量出场
+    e_special:SetCountLimit(1, id + 100) -- 这个方法特召1回合1次
     e_special:SetCondition(s.xyzcon1)
     e_special:SetTarget(s.xyztg1)
     e_special:SetOperation(s.xyzop1)
@@ -32,7 +32,7 @@ function s.initial_effect(c)
     e_alias:SetValue(71000242)
     c:RegisterEffect(e_alias)
 
-    -- ● 攻击力上升
+    -- ● 攻击力上升（需有素材）
     local e4 = Effect.CreateEffect(c)
     e4:SetType(EFFECT_TYPE_SINGLE)
     e4:SetCode(EFFECT_UPDATE_ATTACK)
@@ -42,7 +42,7 @@ function s.initial_effect(c)
     e4:SetValue(s.atkval)
     c:RegisterEffect(e4)
 
-    -- ● 效果免疫
+    -- ● 效果免疫（需有素材）
     local e5 = Effect.CreateEffect(c)
     e5:SetType(EFFECT_TYPE_SINGLE)
     e5:SetCode(EFFECT_IMMUNE_EFFECT)
@@ -81,15 +81,16 @@ function s.initial_effect(c)
     c:RegisterEffect(e9)
 end
 
+-- 特殊重叠素材过滤
 function s.matfilter1(c)
     return c:IsCode(71000242) and c:IsLevel(12)
 end
 
--- 【核心修复】去掉 GetLocationCountFromEx 判定
 function s.xyzcon1(e, c)
     if c == nil then return true end
     local tp = c:GetControler()
-    return Duel.IsExistingMatchingCard(s.matfilter1, tp, LOCATION_MZONE, 0, 1, nil)
+    return Duel.GetLocationCountFromEx(tp, tp, c) > 0
+        and Duel.IsExistingMatchingCard(s.matfilter1, tp, LOCATION_MZONE, 0, 1, nil)
 end
 
 function s.xyztg1(e, tp, eg, ep, ev, re, r, rp, chk)
@@ -104,6 +105,7 @@ function s.xyztg1(e, tp, eg, ep, ev, re, r, rp, chk)
     return false
 end
 
+-- 纯正重叠
 function s.xyzop1(e, tp, eg, ep, ev, re, r, rp)
     local c = e:GetHandler()
     local g = e:GetLabelObject()
@@ -111,11 +113,12 @@ function s.xyzop1(e, tp, eg, ep, ev, re, r, rp)
     local mg = g:Filter(Card.IsLocation, nil, LOCATION_MZONE)
     if mg:GetCount() > 0 then
         c:SetMaterial(mg)
-        Duel.Overlay(c, mg) 
+        Duel.Overlay(c, mg) -- 直接把卡压在下面
     end
     g:DeleteGroup()
 end
 
+-- 是否有素材
 function s.matcon(e)
     return e:GetHandler():GetOverlayGroup():IsExists(Card.IsCode, 1, nil, 71000242)
 end
@@ -124,6 +127,7 @@ function s.nomatcon(e)
     return not s.matcon(e)
 end
 
+-- 攻击力上升计算
 function s.atkval(e, c)
     local g = Duel.GetMatchingGroup(Card.IsFaceup, 0, LOCATION_MZONE, LOCATION_MZONE, nil)
     local races = {} local ct = 0
@@ -134,17 +138,20 @@ function s.atkval(e, c)
     return ct * 1000
 end
 
+-- 效果免疫（霸王版）
 function s.efilter(e, te)
     if not te:IsActiveType(TYPE_MONSTER) then return false end
     local rc = te:GetHandler()
     return rc and rc:IsType(TYPE_MONSTER) and rc:GetAttack() < e:GetHandler():GetAttack()
 end
 
+-- 结束阶段苏生条件
 function s.spcon(e, tp, eg, ep, ev, re, r, rp) 
     local c = e:GetHandler()
     return c:GetTurnID() == Duel.GetTurnCount() and c:IsPreviousLocation(LOCATION_MZONE) 
 end
 
+-- 苏生过滤器
 function s.spfilter(c, e, tp) 
     return c:IsCode(71000242) and c:IsLevel(12)
 end
@@ -159,8 +166,10 @@ end
 
 function s.spop(e, tp, eg, ep, ev, re, r, rp)
     if Duel.GetLocationCount(tp, LOCATION_MZONE) <= 0 then return end
+    
     local g = Duel.GetMatchingGroup(s.spfilter, tp, LOCATION_GRAVE + LOCATION_REMOVED, 0, nil, e, tp)
     if g:GetCount() == 0 then return end
+    
     Duel.Hint(HINT_SELECTMSG, tp, HINTMSG_SPSUMMON)
     local sg = g:Select(tp, 1, 1, nil)
     if sg:GetCount() > 0 then

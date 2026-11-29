@@ -46,7 +46,7 @@ end
 -- 装备限制：只给「铁鳞」怪兽装备
 function s.eqlimit(e,c)
 	if not c then return false end
-	return c:IsSetCard(0x1F7A)
+	return c:IsSetCard(0xD54)
 end
 
 -- 装备目标
@@ -69,7 +69,7 @@ end
 
 --① 特召过滤：「铁鳞」怪兽
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1F7A) and c:IsType(TYPE_MONSTER)
+	return c:IsSetCard(0xD54) and c:IsType(TYPE_MONSTER)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 

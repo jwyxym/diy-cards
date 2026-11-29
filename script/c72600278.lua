@@ -53,10 +53,10 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e1,tp)
 end
 function s.splimit(e,c)
-	return not (c:IsRace(RACE_FIEND) and c:IsAttribute(ATTRIBUTE_DARK)) and c:IsLocation(LOCATION_EXTRA)
+	return not (c:IsRace(RACE_FIEND) and c:IsType(TYPE_FUSION+TYPE_SYNCHRO)) and c:IsLocation(LOCATION_EXTRA)
 end
 function s.repfilter(c,tp)
-	return c:IsFaceup() and c:IsType(TYPE_FUSION) and c:IsRace(RACE_FIEND) and c:IsLocation(LOCATION_MZONE)
+	return c:IsFaceup() and c:IsType(TYPE_FUSION+TYPE_SYNCHRO) and c:IsRace(RACE_FIEND) and c:IsLocation(LOCATION_MZONE)
 		and c:IsControler(tp) and c:IsReason(REASON_EFFECT+REASON_BATTLE) and not c:IsReason(REASON_REPLACE)
 end
 function s.reptg(e,tp,eg,ep,ev,re,r,rp,chk)

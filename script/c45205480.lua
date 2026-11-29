@@ -1,13 +1,16 @@
 --黄昏圣痕
 local s,id=GetID()
 function s.initial_effect(c)
+	--卡名记述：「吸血鬼杀手」
+	aux.AddCodeList(c,80485722)
+
 	--永续魔法发动
 	local e0=Effect.CreateEffect(c)
 	e0:SetType(EFFECT_TYPE_ACTIVATE)
 	e0:SetCode(EVENT_FREE_CHAIN)
 	c:RegisterEffect(e0)
 
-	--① 选自己墓地·除外的1只「吸血鬼杀手」或记述了它的卡加入手卡
+	--① 选自己墓地·除外的1只「吸血鬼杀手」加入手卡
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_TOHAND)
@@ -47,9 +50,9 @@ function s.initial_effect(c)
 	c:RegisterEffect(e3)
 end
 
--- ① 过滤：墓地·除外的「吸血鬼杀手」或记述了它的卡
+-- ① 过滤：墓地·除外的「吸血鬼杀手」（只找本体，不找卡名记述的卡）
 function s.thfilter(c)
-	return (c:IsCode(80485722) or aux.IsCodeListed(c,80485722)) and c:IsAbleToHand()
+	return c:IsCode(80485722) and c:IsAbleToHand()
 end
 
 -- ① target

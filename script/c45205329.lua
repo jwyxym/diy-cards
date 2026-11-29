@@ -1,5 +1,5 @@
 --迷雾之都 L-D (45205329)
---字段代码: 0x1D5C (侦探)
+--字段代码: 0xD50 (侦探)
 
 local s,id=GetID()
 
@@ -30,7 +30,7 @@ end
 
 --①效果：从卡组把1张「侦探」魔法卡加入手卡
 function s.thfilter(c)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_SPELL) and c:IsAbleToHand()
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_SPELL) and c:IsAbleToHand()
 end
 
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -58,12 +58,12 @@ function s.gvcon(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.fufilter(c)
-    return c:IsFaceup() and c:IsSetCard(0x1D5C) and c:IsType(TYPE_FUSION)
+    return c:IsFaceup() and c:IsSetCard(0xD50) and c:IsType(TYPE_FUSION)
 end
 
 --②效果目标：从卡组·额外卡组把1只「侦探」怪兽送去墓地
 function s.gvfilter(c)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_MONSTER) and c:IsAbleToGrave()
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER) and c:IsAbleToGrave()
 end
 
 function s.gvtg(e,tp,eg,ep,ev,re,r,rp,chk)

@@ -27,7 +27,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e2)
 end
 function s.thfilter(c)
-	return c:IsType(TYPE_RITUAL) and aux.IsCodeListed(c,MILLSAGE) and c:IsAbleToHand()
+	return c:IsType(TYPE_RITUAL) and c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,MILLSAGE) and c:IsAbleToHand()
 end
 function s.special(c)
 	return c:IsCode(72610515)

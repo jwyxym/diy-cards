@@ -1,6 +1,6 @@
 --最--最佳的侦探组合
 --卡密ID: 45205326
---字段代码: 0x1D5C
+--字段代码: 0xD50
 
 local s,id=GetID()
 
@@ -40,7 +40,7 @@ end
 
 --①效果：盖放侦探魔陷
 function s.setfilter(c)
-	return c:IsSetCard(0x1D5C) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsSSetable()
+	return c:IsSetCard(0xD50) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsSSetable()
 end
 
 function s.settg(e,tp,eg,ep,ev,re,r,rp,chk)

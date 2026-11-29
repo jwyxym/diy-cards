@@ -131,8 +131,7 @@ function s.ecxcon(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsFaceup() then return false end
 	if not re:IsActiveType(TYPE_MONSTER) then return false end
 	local rc=re:GetHandler()
-	return rc:IsSetCard(0xe99) and rc:IsRace(RACE_SPELLCASTER)
-		and rc:IsControler(tp) and rc:IsLocation(LOCATION_MZONE)
+	return rc:IsSetCard(0xe99) and rc:IsControler(tp) and rc:IsLocation(LOCATION_MZONE)
 end
 --回手作为cost
 function s.ecxcost(e,tp,eg,ep,ev,re,r,rp,chk)

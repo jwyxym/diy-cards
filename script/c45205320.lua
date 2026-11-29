@@ -36,7 +36,7 @@ end
 
 --①检索
 function s.thfilter(c)
-	return c:IsAbleToHand() and (c:IsSetCard(0x1D5C) or c:IsCode(58577036))
+	return c:IsAbleToHand() and (c:IsSetCard(0xD50) or c:IsCode(58577036))
 end
 
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -59,7 +59,7 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.spfilter_detective(c,e,tp)
-	return c:IsSetCard(0x1D5C) and c:IsLevelAbove(7) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+	return c:IsSetCard(0xD50) and c:IsLevelAbove(7) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 
 function s.spfilter_spellcaster(c,e,tp)
@@ -70,7 +70,7 @@ function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local has_fusion=false
 	local mg=Duel.GetFieldGroup(tp,LOCATION_MZONE,0)
 	for tc in aux.Next(mg) do
-		if tc:IsSetCard(0x1D5C) and tc:IsType(TYPE_FUSION) then
+		if tc:IsSetCard(0xD50) and tc:IsType(TYPE_FUSION) then
 			has_fusion=true
 			break
 		end

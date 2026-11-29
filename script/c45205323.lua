@@ -104,13 +104,13 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.magfilter(c,selfcode)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand() and c:GetCode()~=selfcode
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand() and c:GetCode()~=selfcode
 end
 
 function s.gravefilter(c)
-    return c:IsSetCard(0x1D5C) and c:IsAbleToHand()
+    return c:IsSetCard(0xD50) and c:IsAbleToHand()
 end
 
 function s.monsterfilter(c)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_MONSTER)
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER)
 end

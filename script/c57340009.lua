@@ -10,7 +10,7 @@ function s.initial_effect(c)
 	e1:SetCost(s.cost1)
 	e1:SetOperation(s.op1)
 	c:RegisterEffect(e1)
-	--②：①丢弃过2种以上卡名的决斗中，从手卡特殊召唤这张卡，按种类数破坏对方场上的卡并给伤害
+	--②：①丢弃过3种以上卡名的决斗中，从手卡特殊召唤这张卡，按种类数破坏对方场上的怪兽并给伤害
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
 	e2:SetType(EFFECT_TYPE_QUICK_O)
@@ -20,16 +20,6 @@ function s.initial_effect(c)
 	e2:SetCondition(s.con2)
 	e2:SetOperation(s.op2)
 	c:RegisterEffect(e2)
-	--③：用②特殊召唤成功的回合只有1次，对方发动魔法·陷阱效果时，破坏对方魔法·陷阱区域的卡并给伤害
-	local e3=Effect.CreateEffect(c)
-	e3:SetDescription(aux.Stringid(id,2))
-	e3:SetType(EFFECT_TYPE_QUICK_O)
-	e3:SetCode(EVENT_CHAINING)
-	e3:SetRange(LOCATION_MZONE)
-	e3:SetCountLimit(1,id+20000)
-	e3:SetCondition(s.con3)
-	e3:SetOperation(s.op3)
-	c:RegisterEffect(e3)
 end
 --①：可丢弃的手卡（「黄金」速攻魔法）
 function s.cfilter(c)
@@ -78,13 +68,30 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)
 	local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_GRAVE,0,1,1,nil)
 	if g:GetCount()==0 then return end
-	Duel.MoveToField(g:GetFirst(),tp,tp,LOCATION_SZONE,POS_FACEDOWN,true)
+	local sc=g:GetFirst()
+	if not Duel.MoveToField(sc,tp,tp,LOCATION_SZONE,POS_FACEDOWN,true) then return end
+	--盖放的卡在盖放的回合也能发动
+	if sc:IsType(TYPE_QUICKPLAY) then
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+		e1:SetCode(EFFECT_QP_ACT_IN_SET_TURN)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+		sc:RegisterEffect(e1)
+	elseif sc:IsType(TYPE_TRAP) then
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+		e1:SetCode(EFFECT_TRAP_ACT_IN_SET_TURN)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+		sc:RegisterEffect(e1)
+	end
 end
---②：整局丢过2种以上卡名，且自己能特殊召唤
+--②：整局丢过3种以上卡名，且自己能特殊召唤
 function s.con2(e,tp,eg,ep,ev,re,r,rp)
-	return s.namect(tp)>=2 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+	return s.namect(tp)>=3 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 end
---②：特殊召唤自身，按种类数破坏对方场上的卡并给伤害
+--②：特殊召唤自身，按种类数破坏对方场上的怪兽并给伤害
 function s.op2(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsLocation(LOCATION_HAND) then return end
@@ -93,7 +100,7 @@ function s.op2(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)==0 then return end
 	c:RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 	local n=s.namect(tp)
-	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_ONFIELD,nil)
+	local g=Duel.GetMatchingGroup(aux.TRUE,tp,0,LOCATION_MZONE,nil)
 	if g:GetCount()==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 	local sg=g:Select(tp,1,math.min(n,g:GetCount()),nil)
@@ -105,26 +112,4 @@ function s.op2(e,tp,eg,ep,ev,re,r,rp)
 	end
 	local ct=og:FilterCount(Card.IsType,nil,TYPE_MONSTER)
 	if ct>0 then Duel.Damage(1-tp,ct*400,REASON_EFFECT) end
-end
---③：对方魔陷区的卡（不含场地区）
-function s.szfilter(c)
-	return c:GetSequence()<5
-end
---③：这张卡用②特殊召唤成功的回合，对方发动魔法·陷阱效果时
-function s.con3(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	if c:GetFlagEffect(id)==0 then return false end
-	local rc=re:GetHandler()
-	return rp==1-tp and rc~=nil and rc:IsType(TYPE_SPELL+TYPE_TRAP)
-end
---③：破坏对方魔法·陷阱区域的卡并给伤害
-function s.op3(e,tp,eg,ep,ev,re,r,rp)
-	local g=Duel.GetMatchingGroup(s.szfilter,tp,0,LOCATION_SZONE,nil)
-	if g:GetCount()==0 then return end
-	Duel.Destroy(g,REASON_EFFECT)
-	local ct=Duel.GetOperatedGroup():GetCount()
-	if ct>0 then
-		Duel.Damage(1-tp,ct*400,REASON_EFFECT)
-		Duel.RegisterFlagEffect(tp,57340011,RESET_PHASE+PHASE_END,0,1)
-	end
 end

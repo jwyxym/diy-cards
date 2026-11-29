@@ -67,7 +67,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e1,tp)
 end
 function s.splimit(e,c)
-	return not (c:IsRace(RACE_FIEND) and c:IsAttribute(ATTRIBUTE_DARK)) and c:IsLocation(LOCATION_EXTRA)
+	return not (c:IsRace(RACE_FIEND) and c:IsType(TYPE_FUSION+TYPE_SYNCHRO)) and c:IsLocation(LOCATION_EXTRA)
 end
 function s.discon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnPlayer()==1-tp and re:IsActiveType(TYPE_SPELL+TYPE_TRAP)
@@ -92,7 +92,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.NegateEffect(ev)
 end
 function s.rccfilter(c)
-	return c:IsFaceup() and (c:IsCode(72600251) or c:IsType(TYPE_FUSION) and c:IsRace(RACE_FIEND) and c:IsAttribute(ATTRIBUTE_DARK) and c:IsLevelAbove(8))
+	return c:IsFaceup() and c:IsCode(72600251) or (c:IsType(TYPE_FUSION+TYPE_SYNCHRO) and c:IsRace(RACE_FIEND) and c:IsLevelAbove(8))
 end
 function s.thoscon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnPlayer()==tp

@@ -71,7 +71,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
 end
 
 function s.thfilter(c)
-	return c:IsSetCard(0x1FC6) and c:IsAbleToHand()
+	return c:IsSetCard(0xD56) and c:IsAbleToHand()
 end
 
 function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -90,7 +90,7 @@ end
 
 function s.poscon(e,tp,eg,ep,ev,re,r,rp)
 	local rc=re:GetHandler()
-	return rc:IsSetCard(0x1FC6) and not rc:IsCode(id)
+	return rc:IsSetCard(0xD56) and not rc:IsCode(id)
 end
 
 function s.postg(e,tp,eg,ep,ev,re,r,rp,chk)

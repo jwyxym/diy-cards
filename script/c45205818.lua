@@ -42,7 +42,7 @@ function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.thfilter(c)
-	return c:IsSetCard(0x1FC6) and c:IsAbleToHand()
+	return c:IsSetCard(0xD56) and c:IsAbleToHand()
 end
 
 function s.op1(e,tp,eg,ep,ev,re,r,rp)
@@ -63,7 +63,7 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.tg2(e,c)
-	return c:IsFaceup() and (c:IsSetCard(0x1FC6) or c:IsType(TYPE_FLIP))
+	return c:IsFaceup() and (c:IsSetCard(0xD56) or c:IsType(TYPE_FLIP))
 end
 
 function s.indcon(e)
@@ -71,11 +71,11 @@ function s.indcon(e)
 end
 
 function s.synfilter(c)
-	return c:IsSetCard(0x1FC6) and c:IsType(TYPE_SYNCHRO) and c:IsFaceup()
+	return c:IsSetCard(0xD56) and c:IsType(TYPE_SYNCHRO) and c:IsFaceup()
 end
 
 function s.indtg(e,c)
-	return (c:IsSetCard(0x1FC6) or c:IsFacedown()) and c:IsControler(e:GetHandlerPlayer())
+	return (c:IsSetCard(0xD56) or c:IsFacedown()) and c:IsControler(e:GetHandlerPlayer())
 end
 
 return s

@@ -1,4 +1,4 @@
---哥布林大运
+----哥布林大运
 local s,id=GetID()
 function s.initial_effect(c)
 	c:EnableReviveLimit()

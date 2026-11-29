@@ -1,13 +1,13 @@
 --大侦探-福尔摩斯 (45205324)
 --卡密ID: 45205324
---字段代码: 0x1D5C
+--字段代码: 0xD50
 
 local s,id=GetID()
 
 function s.initial_effect(c)
     c:EnableReviveLimit()
     aux.AddFusionProcMix(c,true,true,
-        aux.FilterBoolFunction(Card.IsSetCard,0x1D5C),
+        aux.FilterBoolFunction(Card.IsSetCard,0xD50),
         aux.FilterBoolFunction(Card.IsRace,RACE_SPELLCASTER))
     
     --特殊召唤限制
@@ -59,11 +59,11 @@ end
 
 function s.splimit(e,se,sp,st)
     return bit.band(st,SUMMON_TYPE_FUSION)==SUMMON_TYPE_FUSION
-        or (se and se:GetHandler():IsSetCard(0x1D5C))
+        or (se and se:GetHandler():IsSetCard(0xD50))
 end
 
 function s.matfilter(c)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_MONSTER)
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER)
 end
 
 function s.fselect(g,tp,sc)
@@ -84,7 +84,7 @@ function s.magic_activated(tp)
     local g=Duel.GetFieldGroup(tp,LOCATION_ONFIELD+LOCATION_GRAVE+LOCATION_REMOVED,0)
     local tc=g:GetFirst()
     while tc do
-        if tc:IsSetCard(0x1D5C) and tc:IsType(TYPE_SPELL) and tc:GetTurnID()==turn then
+        if tc:IsSetCard(0xD50) and tc:IsType(TYPE_SPELL) and tc:GetTurnID()==turn then
             return true
         end
         tc=g:GetNext()
@@ -128,7 +128,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
 end
 
 function s.thfilter(c)
-    return (c:IsSetCard(0x1D5C) and c:IsType(TYPE_SPELL+TYPE_TRAP)) or c:IsCode(77027445)
+    return (c:IsSetCard(0xD50) and c:IsType(TYPE_SPELL+TYPE_TRAP)) or c:IsCode(77027445)
 end
 
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)

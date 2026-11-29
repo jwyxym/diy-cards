@@ -41,7 +41,7 @@ end
 -- ================= ① 效果 =================
 
 function s.thfilter(c,tp)
-	if c:IsSetCard(0x1fa3) then return true end
+	if c:IsSetCard(0xD55) then return true end
 	if c:GetOwner()==1-tp then return true end
 	return false
 end
@@ -72,7 +72,7 @@ end
 -- ================= ② 效果 =================
 
 function s.rlfilter(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER)
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER)
 end
 
 -- ★ 核心修复：选 1 张展示，只看一眼，不加任何 Buff
@@ -89,7 +89,7 @@ function s.rlcost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.relfilter(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
 end
 
 function s.rltg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -110,7 +110,7 @@ end
 -- ================= ③ 效果 =================
 
 function s.sumfilter(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsSummonable(true,nil)
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsSummonable(true,nil)
 end
 
 function s.sumtg(e,tp,eg,ep,ev,re,r,rp,chk)

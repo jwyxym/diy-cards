@@ -42,11 +42,9 @@ end
 
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then 
-		-- 修复核心：分别检测 手卡/额外（公开区域）和 卡组（非公开区域）
 		return Duel.IsExistingMatchingCard(s.confilter_hand_extra,tp,LOCATION_HAND+LOCATION_EXTRA,0,1,nil,tp)
 			or Duel.IsExistingMatchingCard(s.confilter_deck,tp,LOCATION_DECK,0,1,nil,tp)
 	end
-	-- 玩家选择剔除哪里的卡
 	local g=Duel.GetMatchingGroup(s.confilter,tp,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA,0,nil,tp)
 	if g:GetCount()>0 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
@@ -55,12 +53,10 @@ function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	end
 end
 
--- 手卡和额外卡组的判定（可以明牌看）
 function s.confilter_hand_extra(c,tp)
 	return c:GetOwner()==1-tp and c:IsAbleToRemoveAsCost()
 end
 
--- 卡组的判定（不能看，但探测底层是否存在属于对方的卡，且能作为代价除外）
 function s.confilter_deck(c,tp)
 	return c:GetOwner()==1-tp and c:IsAbleToRemoveAsCost()
 end
@@ -70,7 +66,7 @@ function s.confilter(c,tp)
 end
 
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsSummonable(true,nil)
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsSummonable(true,nil)
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -105,12 +101,18 @@ function s.rlcost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.rlfiltercost(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
 end
 
+-- ★ 核心修复：修改了场上卡的判定逻辑
 function s.rlfilter2(c,tp)
 	if c:IsLocation(LOCATION_ONFIELD) then
-		return c:IsFaceup()
+		-- 如果是怪兽，必须是表侧；如果是魔陷，表侧里侧都可以
+		if c:IsType(TYPE_MONSTER) then
+			return c:IsFaceup()
+		else
+			return true
+		end
 	elseif c:IsLocation(LOCATION_GRAVE) or c:IsLocation(LOCATION_REMOVED) then
 		return true
 	end
@@ -154,14 +156,14 @@ end
 
 function s.splimit(e,c)
 	return c:IsLocation(LOCATION_EXTRA) 
-		and not c:IsSetCard(0x1fa3) 
+		and not c:IsSetCard(0xD55) 
 		and c:GetOwner() ~= 1 - e:GetHandlerPlayer()
 end
 
 -- ================= ③ 效果 =================
 
 function s.thfilter3(c,tp)
-	return (c:GetOwner()==1-tp or c:IsSetCard(0x1fa3)) 
+	return (c:GetOwner()==1-tp or c:IsSetCard(0xD55)) 
 		and (c:IsAbleToHand() or c:IsCanBeSpecialSummoned(e,0,tp,false,false))
 end
 

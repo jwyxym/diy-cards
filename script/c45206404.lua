@@ -77,7 +77,7 @@ end
 -- ================= ② 效果 =================
 
 function s.rlfilter2(c,tp)
-	if c:IsSetCard(0x1fa3) and c:IsType(TYPE_SPELL+TYPE_TRAP) then return true end
+	if c:IsSetCard(0xD55) and c:IsType(TYPE_SPELL+TYPE_TRAP) then return true end
 	if c:GetOwner()==1-tp then return true end
 	return false
 end
@@ -140,7 +140,7 @@ function s.rltg3(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.rlfilter3(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
 end
 
 function s.rlop3(e,tp,eg,ep,ev,re,r,rp)

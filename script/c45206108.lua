@@ -31,7 +31,7 @@ function s.initial_effect(c)
 end
 
 function s.thfilter(c)
-	return c:IsSetCard(0x6A19) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
+	return c:IsSetCard(0xD57) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
 
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)

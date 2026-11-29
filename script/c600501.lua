@@ -22,6 +22,10 @@ function s.initial_effect(c)
 	e2:SetTarget(s.lmtg)
 	e2:SetOperation(s.lmop)
 	c:RegisterEffect(e2)
+	local e3=e2:Clone()
+	e3:SetCode(EVENT_REMOVE)
+	e3:SetCondition(function() return true end)
+	c:RegisterEffect(e3)
 	-- 效果3: 对方回合盖放卡
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(id,2))
@@ -38,12 +42,11 @@ function s.initial_effect(c)
 end
 function s.spcon(e,c)
 	if c==nil then return true end
-	return Duel.GetFieldGroupCount(c:GetControler(),LOCATION_MZONE,0)==0
-		and Duel.GetLocationCount(c:GetControler(),LOCATION_MZONE)>0
+	return Duel.GetFieldGroupCount(c:GetControler(),LOCATION_MZONE,0)==0 and Duel.GetLocationCount(c:GetControler(),LOCATION_MZONE)>0
 end
 function s.lmcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	return (c:IsLocation(LOCATION_GRAVE) or c:IsLocation(LOCATION_REMOVED)) and r==REASON_LINK
+	return c:IsLocation(LOCATION_GRAVE) and r==REASON_LINK
 end
 function s.lmtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
@@ -98,11 +101,9 @@ end
 function s.mfilter(c)
 	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and c:IsSetCard(0xf09)
 end
--- 效果3条件: 对方回合且有其他R A S怪兽
 function s.setcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnPlayer()==1-tp and Duel.IsExistingMatchingCard(s.mfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,e:GetHandler())
 end
--- 效果3目标: 盖放传达的乐音
 function s.setfilter(c)
 	return c:IsSetCard(0xf00) and c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
@@ -110,14 +111,12 @@ function s.settg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_DECK,0,1,nil) end
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
--- 效果3操作: 盖放并允许发动
 function s.setop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)
 	local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if #g>0 then
 		local tc=g:GetFirst()
 		if Duel.SSet(tp,tc)>0 then
-			Duel.ConfirmCards(1-tp,tc)
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_TRAP_ACT_IN_SET_TURN)

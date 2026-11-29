@@ -112,7 +112,15 @@ function s.top(e,tp,eg,ep,ev,re,r,rp)
 	if hg:GetCount()>0 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 		local sg=hg:Select(tp,1,1,nil)
-		if sg:GetCount()>0 then Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP) end
+		if sg:GetCount()>0 and Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)>0 then
+			local tc=sg:GetFirst()
+			local e1=Effect.CreateEffect(c)
+			e1:SetType(EFFECT_TYPE_SINGLE)
+			e1:SetCode(EFFECT_CHANGE_RACE)
+			e1:SetValue(RACE_SPELLCASTER)
+			e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+			tc:RegisterEffect(e1)
+		end
 	end
 	if not wiz then return end
 	local dg=Duel.GetMatchingGroup(s.dfilter,tp,LOCATION_DECK,0,nil)
@@ -137,8 +145,7 @@ function s.ecxcon(e,tp,eg,ep,ev,re,r,rp)
 	if not c:IsFaceup() then return false end
 	if not re:IsActiveType(TYPE_MONSTER) then return false end
 	local rc=re:GetHandler()
-	return rc:IsSetCard(0xe99) and rc:IsRace(RACE_SPELLCASTER)
-		and rc:IsControler(tp) and rc:IsLocation(LOCATION_MZONE)
+	return rc:IsSetCard(0xe99) and rc:IsControler(tp) and rc:IsLocation(LOCATION_MZONE)
 end
 --回手作为cost
 function s.ecxcost(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -155,13 +162,18 @@ function s.ecxop(e,tp,eg,ep,ev,re,r,rp)
 end
 --回手后的效果（陷阱②也适用这部分）
 function s.exop(e,tp,ec)
-	local e1=Effect.CreateEffect(ec)
-	e1:SetType(EFFECT_TYPE_FIELD)
-	e1:SetCode(EFFECT_LEAVE_FIELD_REDIRECT)
-	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e1:SetTargetRange(LOCATION_MZONE,1)
-	e1:SetValue(LOCATION_DECK)
-	Duel.RegisterEffect(e1,tp)
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+	local g=Duel.GetMatchingGroup(s.exspfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,nil,e,tp)
+	if g:GetCount()==0 then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+	local sg=g:Select(tp,1,1,nil)
+	if sg:GetCount()>0 then
+		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
+	end
+end
+function s.exspfilter(c,e,tp)
+	if c:IsLocation(LOCATION_EXTRA) and not c:IsFaceup() then return false end
+	return c:IsSetCard(0xe99) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 _G.KETSUBA_EXTRA_EFFECTS=_G.KETSUBA_EXTRA_EFFECTS or {}
 _G.KETSUBA_EXTRA_EFFECTS[id]=s.exop

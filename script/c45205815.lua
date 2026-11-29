@@ -52,7 +52,7 @@ function s.imcon(e)
 end
 
 function s.imtg(e,c)
-	return (c:IsFacedown() or c:IsSetCard(0x1FC6)) and c:IsControler(e:GetHandlerPlayer())
+	return (c:IsFacedown() or c:IsSetCard(0xD56)) and c:IsControler(e:GetHandlerPlayer())
 end
 
 function s.efilter(e,te)

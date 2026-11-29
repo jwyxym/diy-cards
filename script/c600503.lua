@@ -79,8 +79,12 @@ function s.seletg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function s.seleop(e,tp,eg,ep,ev,re,r,rp)
 	local b1=Duel.GetMZoneCount(tp)>0 and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,e,tp)
-	local b2=Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil)
-	local op=aux.SelectFromOptions(tp,{b1,1190},{b2,1118})
+	local b2=Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil) and Duel.GetMZoneCount(tp)>0 and Duel.IsExistingMatchingCard(s.spfilter2,tp,LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,e,tp)
+	local op=0
+	if b1 and b2 then op=Duel.SelectOption(tp,1118,1190)
+	elseif b1 then op=Duel.SelectOption(tp,1118)
+	elseif b2 then op=Duel.SelectOption(tp,1190)+1
+	else return end
 	if op==0 then
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0	and Duel.IsExistingMatchingCard(aux.NecroValleyFilter(s.spfilter),tp,LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,e,tp) then
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)

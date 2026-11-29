@@ -4,7 +4,7 @@
 --   ①：连锁2以后才能发动。从自己卡组上面把这张卡的发动时积累的连锁数量的卡送去墓地，自己回复那个数值×400的基本分。连锁「云剑」卡的效果把这张卡发动的场合，再让这个回合中以下效果适用。
 --   ●每次双方在连锁2以后把卡的效果发动，自己场上守备表示的怪兽的守备力上升400，自己场上没有怪兽存在的场合，把1只「云影衍生物」（天使族·光·1星·攻/守800）特殊召唤。这衍生物不能攻击。
 --   ●场上表侧守备表示的通常怪兽不受发动的效果影响，也不能把表示形式变更。
---   ②：这张卡在墓地存在，自己在连锁2以后把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
+--   ②：这张卡在墓地存在，自己在把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
 local s,id,o=GetID()
 s.setcode=0xa7c0
 
@@ -145,9 +145,9 @@ function s.bufffilter(c)
 	return c:IsFaceup() and c:IsPosition(POS_FACEUP_DEFENSE)
 end
 
--- ② 条件：连锁2以后、自己把「云剑」卡的效果发动
+-- ② 条件：自己把「云剑」卡的效果发动
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
-	if ev<2 or re==nil then return false end
+	if re==nil then return false end
 	local h=re:GetHandler()
 	return h~=nil and h:IsSetCard(s.setcode) and h:GetControler()==tp
 end

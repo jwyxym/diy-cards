@@ -1,8 +1,8 @@
 -- 云剑·无妄（ID: 61000053）通常陷阱
 -- 效果文本：
 --   这个卡名的①②的效果1回合只能有1次使用其中任意1个。自己回合，这张卡的发动从手卡也能用。
---   ①：选这张卡以外的手卡·场上的1张陷阱卡送去墓地才能发动，墓地的1张「云剑」卡加入手卡。连锁「云剑」卡的效果把这张卡发动的场合，这个回合，自己可以把1张陷阱卡从手卡发动。
---   ②：这张卡在墓地存在，自己在连锁2以后把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
+--   ①：墓地的1张「云剑」卡加入手卡。连锁「云剑」卡的效果把这张卡发动的场合，这个回合，自己可以把1张陷阱卡从手卡发动。
+--   ②：这张卡在墓地存在，自己在把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
 local s,id,o=GetID()
 s.setcode=0xa7c0
 
@@ -22,7 +22,6 @@ function s.initial_effect(c)
 	e1:SetCode(EVENT_FREE_CHAIN)
 	e1:SetHintTiming(0,TIMING_END_PHASE)
 	e1:SetCountLimit(1,id)
-	e1:SetCost(s.cost)
 	e1:SetTarget(s.tg1)
 	e1:SetOperation(s.op1)
 	c:RegisterEffect(e1)
@@ -43,18 +42,6 @@ end
 
 function s.handcon(e)
 	return Duel.GetTurnPlayer()==e:GetHandlerPlayer()
-end
-
--- 费用：这张卡以外的手卡·场上1张陷阱卡送墓
-function s.cfilter(c,ec)
-	return c~=ec and c:IsType(TYPE_TRAP) and c:IsAbleToGraveAsCost()
-end
-
-function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,1,nil,e:GetHandler()) end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
-	local g=Duel.SelectMatchingCard(tp,s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,1,1,nil,e:GetHandler())
-	Duel.SendtoGrave(g,REASON_COST)
 end
 
 function s.thfilter(c)
@@ -94,9 +81,9 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(ep,tp)
 end
 
--- ② 条件：连锁2以后、自己把「云剑」卡的效果发动
+-- ② 条件：自己把「云剑」卡的效果发动
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
-	if ev<2 or re==nil then return false end
+	if re==nil then return false end
 	local h=re:GetHandler()
 	return h~=nil and h:IsSetCard(s.setcode) and h:GetControler()==tp
 end

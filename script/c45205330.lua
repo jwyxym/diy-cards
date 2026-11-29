@@ -10,7 +10,7 @@ function s.initial_effect(c)
     e0:SetType(EFFECT_TYPE_SINGLE)
     e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
     e0:SetCode(EFFECT_ADD_SETCODE)
-    e0:SetValue(0x1D5C)
+    e0:SetValue(0xD50)
     c:RegisterEffect(e0)
     
     --①效果：丢弃1张手卡，二选一
@@ -34,7 +34,7 @@ end
 
 -- 选项1：融合召唤过滤（侦探怪兽）
 function s.fusfilter(c)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_FUSION)
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_FUSION)
 end
 
 function s.fmatfilter(c)
@@ -43,7 +43,7 @@ end
 
 -- 选项2：特殊召唤过滤（侦探怪兽）
 function s.spfilter(c,e,tp)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_MONSTER)
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER)
         and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 

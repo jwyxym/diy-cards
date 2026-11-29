@@ -55,10 +55,10 @@ function s.sdtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())
 end
 function s.sdfilter(c)
-	return c:IsSetCard(0x3ce1,0x1d5c) 
+	return c:IsSetCard(0x3ce1,0x0d52) 
 end
 function s.filter(c,g)
-	return c:IsSetCard(0x3ce1) and g:IsExists(Card.IsSetCard,1,c,0x1d5c)
+	return c:IsSetCard(0x3ce1) and g:IsExists(Card.IsSetCard,1,c,0x0d52)
 end
 function s.gcheck(g)
 	return g:IsExists(s.filter,1,nil,g)
@@ -81,7 +81,7 @@ function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
     Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())
 end
 function s.thfilter(c)
-	return c:IsSetCard(0x3ce1,0x1d5c) and c:IsAbleToHand()
+	return c:IsSetCard(0x3ce1,0x0d52) and c:IsAbleToHand()
 end
 function s.eqfilter(c,tp)
 	return c:CheckUniqueOnField(tp) and not c:IsForbidden()

@@ -31,15 +31,17 @@ function s.initial_effect(c)
 	e2:SetTarget(s.jytg)
 	e2:SetOperation(s.jyop)
 	c:RegisterEffect(e2)
-    --②：墓地这张卡和额外（表侧）1只「结羽」怪兽除外
+    --②：除外墓地的这张卡才能发动。从卡组·额外卡组（表侧）把1张「唱晓」卡加入手卡。是从额外卡组加入手卡的场合，可以再把那张卡在额外卡组（表侧）发动的效果适用
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,2))
+	e3:SetCategory(CATEGORY_TOHAND)
 	e3:SetType(EFFECT_TYPE_IGNITION)
 	e3:SetRange(LOCATION_GRAVE)
 	e3:SetCode(EVENT_FREE_CHAIN)
 	e3:SetCountLimit(1,id)
 	e3:SetCost(s.cost2)
-	e3:SetOperation(s.op2)
+	e3:SetTarget(s.thtg)
+	e3:SetOperation(s.thop)
 	c:RegisterEffect(e3)
 end
 function s.exfilter(c)
@@ -89,28 +91,31 @@ function s.jyop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Draw(tp,1,REASON_EFFECT)
 end
 --②
-function s.jyexfilter(c)
-	return c:IsFaceup() and c:IsSetCard(0xe99) and c:IsType(TYPE_MONSTER)
+function s.thfilter2(c)
+	if c:IsLocation(LOCATION_EXTRA) and not c:IsFaceup() then return false end
+	return c:IsSetCard(0xe99) and c:IsAbleToHand()
 end
 function s.cost2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then
-		return c:IsAbleToRemoveAsCost()
-			and Duel.IsExistingMatchingCard(s.jyexfilter,tp,LOCATION_EXTRA,0,1,nil)
-	end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
-	local g=Duel.SelectMatchingCard(tp,s.jyexfilter,tp,LOCATION_EXTRA,0,1,1,nil)
+	if chk==0 then return c:IsAbleToRemoveAsCost() end
+	Duel.Remove(c,POS_FACEUP,REASON_COST)
+end
+function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter2,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,nil) end
+	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_EXTRA)
+end
+function s.thop(e,tp,eg,ep,ev,re,r,rp)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+	local g=Duel.SelectMatchingCard(tp,s.thfilter2,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil)
 	if g:GetCount()==0 then return end
 	local tc=g:GetFirst()
-	e:SetLabelObject(tc)
-	g:AddCard(c)
-	Duel.Remove(g,POS_FACEUP,REASON_COST)
-end
-function s.op2(e,tp,eg,ep,ev,re,r,rp)
-	local tc=e:GetLabelObject()
-	if not tc then return end
+	local fromex=tc:IsLocation(LOCATION_EXTRA)
 	local code=tc:GetCode()
-	--「结羽」怪兽在额外卡组（表侧）发动的效果（回手后的部分）
+	Duel.SendtoHand(g,nil,REASON_EFFECT)
+	Duel.ConfirmCards(1-tp,g)
+	if not fromex then return end
+	if not Duel.SelectYesNo(tp,aux.Stringid(id,4)) then return end
+	--「唱晓」怪兽在额外卡组（表侧）发动的效果（回手后的部分）
 	local f=_G.KETSUBA_EXTRA_EFFECTS and _G.KETSUBA_EXTRA_EFFECTS[code]
 	if f==nil then
 		pcall(Duel.LoadScript,"c"..tostring(code)..".lua")

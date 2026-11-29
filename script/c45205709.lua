@@ -54,7 +54,7 @@ end
 
 --② 检索过滤：「铁鳞」魔法·陷阱卡
 function s.thfilter(c)
-	return c:IsSetCard(0x1F7A) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
+	return c:IsSetCard(0xD54) and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToHand()
 end
 
 --② 目标

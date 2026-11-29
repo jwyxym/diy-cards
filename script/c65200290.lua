@@ -1,9 +1,8 @@
 local s,id=GetID()
-local TOKEN_ID=65200900
+local TOKEN_ID=65200902
 
 function s.initial_effect(c)
-    aux.AddCodeList(c, 65200270)
-
+    -- ① 以自己场上1只怪兽为对象，特召自身并加攻，然后破坏对象
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
     e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_DESTROY+CATEGORY_ATKCHANGE)
@@ -14,6 +13,7 @@ function s.initial_effect(c)
     e1:SetOperation(s.op1)
     c:RegisterEffect(e1)
 
+    -- ② 双方回合：攻守变化时，特召衍生物并堆墓不同属性不死族
     local e2=Effect.CreateEffect(c)
     e2:SetDescription(aux.Stringid(id,1))
     e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOKEN+CATEGORY_DECKDES)
@@ -27,6 +27,7 @@ function s.initial_effect(c)
     e2:SetOperation(s.tkop)
     c:RegisterEffect(e2)
 
+    -- ③ 场上有魔神时攻守+800
     local e3=Effect.CreateEffect(c)
     e3:SetType(EFFECT_TYPE_SINGLE)
     e3:SetCode(EFFECT_UPDATE_ATTACK)
@@ -38,15 +39,17 @@ function s.initial_effect(c)
     c:RegisterEffect(e4)
 end
 
+-- ① 目标：以自己场上1只怪兽为对象
 function s.tgfilter(c)
     return c:IsFaceup() and c:IsReleasable()
 end
-function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk)
+function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     local c=e:GetHandler()
+    if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and s.tgfilter(chkc) end
     if chk==0 then
         return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
             and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-            and Duel.IsExistingMatchingCard(s.tgfilter,tp,LOCATION_MZONE,0,1,nil)
+            and Duel.IsExistingTarget(s.tgfilter,tp,LOCATION_MZONE,0,1,nil)
     end
     Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
     local g=Duel.SelectTarget(tp,s.tgfilter,tp,LOCATION_MZONE,0,1,1,nil)
@@ -54,14 +57,16 @@ function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk)
     Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 end
 
+-- ① 处理
 function s.op1(e,tp,eg,ep,ev,re,r,rp)
     local c=e:GetHandler()
     local tc=Duel.GetFirstTarget()
     if not tc or not tc:IsRelateToEffect(e) then return end
     local atk=tc:GetAttack()
-    if not c:IsRelateToEffect(e) then return end
-
+    
+    -- 特召自身
     if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)~=0 then
+        -- 加攻
         if atk>0 then
             local e1=Effect.CreateEffect(c)
             e1:SetType(EFFECT_TYPE_SINGLE)
@@ -70,6 +75,7 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
             e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
             c:RegisterEffect(e1)
         end
+        -- 那之后，对象怪兽破坏
         if tc:IsRelateToEffect(e) and tc:IsLocation(LOCATION_MZONE) then
             Duel.BreakEffect()
             Duel.Destroy(tc,REASON_EFFECT)
@@ -77,15 +83,18 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
     end
 end
 
+-- ② 条件：攻守与原本不同
 function s.tkcon(e,tp)
     local c=e:GetHandler()
     return c:IsFaceup() and c:GetAttack()~=c:GetBaseAttack()
 end
 
+-- ② 过滤：与衍生物属性（暗）不同的不死族怪兽，且可送墓
 function s.gravefilter(c)
     return c:IsRace(RACE_ZOMBIE) and not c:IsAttribute(ATTRIBUTE_DARK) and c:IsAbleToGrave()
 end
 
+-- ② 目标
 function s.tktg(e,tp,eg,ep,ev,re,r,rp,chk)
     if chk==0 then
         return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
@@ -96,13 +105,16 @@ function s.tktg(e,tp,eg,ep,ev,re,r,rp,chk)
     Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,0)
 end
 
+-- ② 处理
 function s.tkop(e,tp,eg,ep,ev,re,r,rp)
     if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
     if not Duel.IsPlayerCanSpecialSummonMonster(tp,TOKEN_ID,0,TYPES_TOKEN,1000,1000,1,RACE_ZOMBIE,ATTRIBUTE_DARK) then return end
 
+    -- 特召衍生物
     local token=Duel.CreateToken(tp,TOKEN_ID)
     if Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)==0 then return end
 
+    -- 送墓不同属性的不死族怪兽
     if Duel.IsExistingMatchingCard(s.gravefilter,tp,LOCATION_DECK,0,1,nil) then
         Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
         local g=Duel.SelectMatchingCard(tp,s.gravefilter,tp,LOCATION_DECK,0,1,1,nil)
@@ -112,6 +124,7 @@ function s.tkop(e,tp,eg,ep,ev,re,r,rp)
     end
 end
 
+-- ③ 条件：场上有魔神
 function s.atkcon(e)
     return Duel.IsExistingMatchingCard(function(c)
         return c:IsFaceup() and c:IsCode(65200270)

@@ -1,7 +1,7 @@
 --millsage
 local s,id,o=GetID()
 function s.initial_effect(c)
-	aux.AddCodeList(c,72610521)
+	aux.AddCodeList(c,72610521,72610500,72610515)
 	--ritual summon
 	aux.AddRitualProcGreater(c,s.ritualfilter,LOCATION_HAND+LOCATION_GRAVE,s.gravefilter)
 	--return to hand

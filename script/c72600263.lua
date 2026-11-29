@@ -39,23 +39,10 @@ function s.initial_effect(c)
 	e3:SetType(EFFECT_TYPE_IGNITION)
 	e3:SetProperty(EFFECT_FLAG_CARD_TARGET)
 	e3:SetRange(LOCATION_MZONE)
-	e3:SetCountLimit(1,id+o*1000)
+	e3:SetCountLimit(1)
 	e3:SetTarget(s.dmtg)
 	e3:SetOperation(s.dmop)
 	c:RegisterEffect(e3)
-	--Negate
-	local e4=Effect.CreateEffect(c)
-	e4:SetCategory(CATEGORY_NEGATE+CATEGORY_DESTROY)
-	e4:SetType(EFFECT_TYPE_QUICK_O)
-	e4:SetCode(EVENT_CHAINING)
-	e4:SetRange(LOCATION_GRAVE)
-	e4:SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_DAMAGE_CAL)
-	e4:SetCountLimit(1,id+o*2000)
-	e4:SetCondition(s.necon)
-	e4:SetCost(aux.bfgcost)
-	e4:SetTarget(s.netg)
-	e4:SetOperation(s.neop)
-	c:RegisterEffect(e4)
 end
 function s.splimit1(e,se,sp,st)
 	local c=e:GetHandler()
@@ -66,11 +53,11 @@ function s.mfilter(c)
 	return c:IsFusionAttribute(ATTRIBUTE_DARK)  and c:IsRace(RACE_FIEND)
 end
 function s.hspfilter(c,tp,sc)
-	return c:IsControler(tp) and c:IsAttribute(ATTRIBUTE_DARK) and c:IsRace(RACE_FIEND) and c:IsReleasable(REASON_SPSUMMON)
+	return aux.IsCodeListed(c,72600251) and c:IsControler(tp) and c:IsReleasable(REASON_SPSUMMON)
 		and c:IsCanBeFusionMaterial(sc,SUMMON_TYPE_SPECIAL)
 end
 function s.hspchk(g,tp,sc)
-	return Duel.GetLocationCountFromEx(tp,tp,g,sc)>0 and g:GetClassCount(Card.GetCode)>=2
+	return Duel.GetLocationCountFromEx(tp,tp,g,sc)>0
 end
 function s.hspcon(e,c)
 	if c==nil then return true end
@@ -117,7 +104,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e1,tp)
 end
 function s.splimit(e,c)
-	return not (c:IsRace(RACE_FIEND) and c:IsAttribute(ATTRIBUTE_DARK)) and c:IsLocation(LOCATION_EXTRA)
+	return not (c:IsRace(RACE_FIEND) and c:IsType(TYPE_FUSION+TYPE_SYNCHRO)) and c:IsLocation(LOCATION_EXTRA)
 end
 function s.dmfilter(c)
 	return c:IsFaceup() and c:GetBaseAttack()>0
@@ -133,26 +120,5 @@ function s.dmop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		Duel.Damage(1-tp,math.floor(tc:GetBaseAttack()/2),REASON_EFFECT)
-	end
-end
-function s.nefilter(c,tp)
-	return c:IsControler(tp) and c:IsLocation(LOCATION_MZONE) and c:IsFaceup() and c:IsType(TYPE_FUSION) and c:IsRace(RACE_FIEND)
-end
-function s.necon(e,tp,eg,ep,ev,re,r,rp)
-	if not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
-	local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
-	return g and g:IsExists(s.nefilter,1,nil,tp)
-		and Duel.IsChainNegatable(ev)
-end
-function s.netg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return true end
-	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
-	if re:GetHandler():IsDestructable() and re:GetHandler():IsRelateToEffect(re) then
-		Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0)
-	end
-end
-function s.neop(e,tp,eg,ep,ev,re,r,rp)
-	if Duel.NegateActivation(ev) and re:GetHandler():IsRelateToEffect(re) then
-		Duel.Destroy(eg,REASON_EFFECT)
 	end
 end

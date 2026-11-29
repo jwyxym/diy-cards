@@ -28,6 +28,7 @@ function s.initial_effect(c)
 		Duel.RegisterEffect(ge1,0)
 	end
 end
+s[0]=0
 function s.checkop(e,tp,eg,ep,ev,re,r,rp)
 	local p=e:GetHandler():GetOwner()
     local sg=eg:Filter(Card.IsPreviousControler,nil,1-p)
@@ -113,20 +114,33 @@ function s.efop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.RegisterEffect(e7,tp)
     end
     if e:GetLabel()==100 then
-		--加手自肃
-    	local e8=Effect.CreateEffect(c)
-		e8:SetDescription(aux.Stringid(id,2))
-		e8:SetType(EFFECT_TYPE_FIELD)
-		e8:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_CLIENT_HINT)
-		e8:SetCode(EFFECT_CANNOT_TO_HAND)
-		e8:SetTargetRange(1,0)
+		local e8=Effect.CreateEffect(c)
+		e8:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		e8:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
+		e8:SetCode(EVENT_ADJUST)
+		e8:SetOperation(s.adjustop)
 		Duel.RegisterEffect(e8,tp)
-        local e9=Effect.CreateEffect(c)
+    	local e9=Effect.CreateEffect(c)
 		e9:SetType(EFFECT_TYPE_FIELD)
+		e9:SetCode(EFFECT_LIMIT_SPECIAL_SUMMON_POSITION)
 		e9:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-		e9:SetCode(EFFECT_CANNOT_DRAW)
 		e9:SetTargetRange(1,0)
+		e9:SetTarget(s.sumlimit)
 		Duel.RegisterEffect(e9,tp)
+		local e10=Effect.CreateEffect(c)
+		e10:SetType(EFFECT_TYPE_FIELD)
+		e10:SetCode(EFFECT_CANNOT_SUMMON)
+		e10:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+		e10:SetTargetRange(1,0)
+		e10:SetTarget(s.sumlimit)
+		Duel.RegisterEffect(e10,tp)
+		local e11=Effect.CreateEffect(c)
+		e11:SetType(EFFECT_TYPE_FIELD)
+		e11:SetCode(EFFECT_CANNOT_FLIP_SUMMON)
+		e11:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+		e11:SetTargetRange(1,0)
+		e11:SetTarget(s.sumlimit)
+		Duel.RegisterEffect(e11,tp)
     end
 end
 function s.mttg(e,c)
@@ -135,6 +149,61 @@ function s.mttg(e,c)
 end
 function s.fuslimit(e,c,sumtype)
 	return sumtype==SUMMON_TYPE_FUSION
+end
+function s.getattribute(g)
+	local aat=0
+	local tc=g:GetFirst()
+	while tc do
+		aat=bit.bor(aat,tc:GetAttribute())
+		tc=g:GetNext()
+	end
+	return aat
+end
+function s.rmfilter(c,at)
+	return c:GetAttribute()==at
+end
+function s.isonlyone(val)
+	return val&(val-1)==0
+end
+function s.tgselect(sg,g)
+	local att=s.getattribute(g-sg)
+	return att>0 and s.isonlyone(att) and not sg:IsExists(s.rmfilter,1,nil,att)
+end
+function s.adjustop(e,tp,eg,ep,ev,re,r,rp)
+	local phase=Duel.GetCurrentPhase()
+	if (phase==PHASE_DAMAGE and not Duel.IsDamageCalculated()) or phase==PHASE_DAMAGE_CAL then return end
+	local g1=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,0,nil)
+	local c=e:GetHandler()
+	if g1:GetCount()==0 then s[tp]=0
+	else
+		local att=s.getattribute(g1)
+		if not s.isonlyone(att) then
+			if s[tp]==0 or bit.band(s[tp],att)==0 then
+				Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
+				local sg=g1:SelectSubGroup(tp,s.tgselect,false,1,#g1,g1)
+				if not sg then
+					att=0
+				else
+					att=s.getattribute(g1-sg)
+				end
+			else att=s[tp] end
+		end
+		g1:Remove(s.rmfilter,nil,att)
+		s[tp]=att
+	end
+	if g1:GetCount()>0 then
+		Duel.SendtoGrave(g1,REASON_RULE)
+		Duel.Readjust()
+	end
+end
+function s.limfilter(c)
+	return c:IsFaceup() and c:IsStatus(STATUS_EFFECT_ENABLED)
+end
+function s.sumlimit(e,c,sump,sumtype,sumpos,targetp)
+	if sumpos and bit.band(sumpos,POS_FACEDOWN)>0 then return false end
+	local at=s.getattribute(Duel.GetMatchingGroup(s.limfilter,targetp or sump,LOCATION_MZONE,0,nil))
+	if at==0 then return false end
+	return c:GetAttribute()~=at
 end
 function s.handcon(e)
 	return Duel.GetFlagEffect(e:GetHandlerPlayer(),id)>0

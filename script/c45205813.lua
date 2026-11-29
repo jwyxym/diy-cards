@@ -27,7 +27,7 @@ end
 
 -- 特殊召唤条件
 function s.matfilter(c,tp)
-	return c:IsSetCard(0x1FC6) and c:IsControler(tp) and c:IsReleasableByEffect()
+	return c:IsSetCard(0xD56) and c:IsControler(tp) and c:IsReleasableByEffect()
 end
 
 function s.spcon0(e,c)
@@ -45,7 +45,7 @@ end
 
 -- ①效果
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1FC6) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
+	return c:IsSetCard(0xD56) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)

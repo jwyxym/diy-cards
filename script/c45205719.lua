@@ -1,7 +1,7 @@
 --铁鳞侦察者-蓝影马萨乔
 local s,id=GetID()
 function s.initial_effect(c)
-	aux.AddSynchroMixProcedure(c,nil,nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x1F7A),1,99)
+	aux.AddSynchroMixProcedure(c,nil,nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0xD54),1,99)
 	c:EnableReviveLimit()
 	
 	--①

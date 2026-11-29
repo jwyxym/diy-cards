@@ -1,6 +1,13 @@
 --罪律侦探 克莱门汀
 local s,id,o=GetID()
 function s.initial_effect(c)
+	--规则上也当作「侦探」卡使用
+	local e_code=Effect.CreateEffect(c)
+	e_code:SetType(EFFECT_TYPE_SINGLE)
+	e_code:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e_code:SetCode(EFFECT_ADD_SETCODE)
+	e_code:SetValue(0x1D5C)
+	c:RegisterEffect(e_code)
 	--①：这张卡在手卡·墓地存在的场合才能发动。确认卡组上方3张卡。有「罪律」卡的场合，那些卡全部加入手卡，自己1张手卡丢弃，选手卡·墓地1只「罪律」怪兽特殊召唤。这个回合，自己不是融合怪兽不能从额外卡组特殊召唤。
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))

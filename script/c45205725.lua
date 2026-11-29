@@ -7,7 +7,7 @@ function s.initial_effect(c)
 	e0:SetType(EFFECT_TYPE_SINGLE)
 	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e0:SetCode(EFFECT_ADD_SETCODE)
-	e0:SetValue(0x1F7A)
+	e0:SetValue(0xD54)
 	c:RegisterEffect(e0)
 
 	--① 

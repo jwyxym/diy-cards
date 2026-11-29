@@ -2,7 +2,7 @@
 -- 效果文本：
 --   这个卡名的①②的效果1回合只能有1次使用其中任意1个。自己回合，这张卡的发动从手卡也能用。
 --   ①：以这张卡以外的自己墓地1张「云剑」陷阱卡为对象才能发动。这个效果变成和那张卡发动时的效果相同。连锁「云剑」卡的效果把这张卡发动的场合，可以再从卡组把1张「云剑」卡送去墓地。
---   ②：这张卡在墓地存在，自己在连锁2以后把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
+--   ②：这张卡在墓地存在，自己在把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
 local s,id,o=GetID()
 s.setcode=0xa7c0
 s.copyflag=id+1
@@ -101,9 +101,9 @@ function s.millfilter(c)
 	return c:IsSetCard(s.setcode) and c:IsAbleToGrave()
 end
 
--- ② 条件：连锁2以后、自己把「云剑」卡的效果发动
+-- ② 条件：自己把「云剑」卡的效果发动
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
-	if ev<2 or re==nil then return false end
+	if re==nil then return false end
 	local h=re:GetHandler()
 	return h~=nil and h:IsSetCard(s.setcode) and h:GetControler()==tp
 end

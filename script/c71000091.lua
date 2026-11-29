@@ -1,14 +1,15 @@
 --大墓之祭礼者
 -- 卡片类型：怪兽卡, 效果, 连接
--- 暗 不死族 LINK-1 ATK/0
+-- 暗 不死族 LINK-2 ↓↘ ATK/0
 local cm, m, o = GetID()
 function cm.initial_effect(c)
-	-- 「大墓」怪兽1只
+	-- 「大墓」怪兽2只
 	-- 这个卡名的①②效果1回合只能使用1次。
 	c:EnableReviveLimit()
-	aux.AddLinkProcedure(c, cm.lkfilter, 1, 1)
+	aux.AddLinkProcedure(c, cm.lkfilter, 2, 2)
 
-	-- ①：这张卡连接召唤成功的场合才能发动。从卡组把1只「大墓」怪兽特殊召唤。这个效果发动后，这个回合自己不是「大墓」怪兽不能从手卡·卡组·额外卡组特殊召唤。
+	-- ①：这张卡连接召唤成功的场合才能发动。从卡组把1只「大墓」怪兽特殊召唤。
+	--     这个效果发动后，这个回合自己不是「大墓」怪兽不能从手卡·卡组·额外卡组特殊召唤。
 	local e1 = Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(m, 0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -55,24 +56,25 @@ function cm.sptg1(e, tp, eg, ep, ev, re, r, rp, chk)
 end
 
 function cm.spop1(e, tp, eg, ep, ev, re, r, rp)
+	-- 这个效果发动后，这个回合自己不是「大墓」怪兽不能从手卡·卡组·额外卡组特殊召唤
+	local e1 = Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e1:SetTargetRange(1, 0)
+	e1:SetTarget(cm.splimit)
+	e1:SetReset(RESET_PHASE + PHASE_END)
+	Duel.RegisterEffect(e1, tp)
+
 	if Duel.GetLocationCount(tp, LOCATION_MZONE) <= 0 then return end
 	Duel.Hint(HINT_SELECTMSG, tp, HINTMSG_SPSUMMON)
 	local g = Duel.SelectMatchingCard(tp, cm.spfilter, tp, LOCATION_DECK, 0, 1, 1, nil, e, tp)
 	if #g > 0 then
 		Duel.SpecialSummon(g, 0, tp, tp, false, false, POS_FACEUP)
-		-- 这个效果发动后，这个回合自己不是「大墓」怪兽不能从手卡·卡组·额外卡组特殊召唤
-		local e1 = Effect.CreateEffect(e:GetHandler())
-		e1:SetType(EFFECT_TYPE_FIELD)
-		e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-		e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-		e1:SetTargetRange(1, 0)
-		e1:SetTarget(cm.splimit)
-		e1:SetReset(RESET_PHASE + PHASE_END)
-		Duel.RegisterEffect(e1, tp)
 	end
 end
 
--- 【核心修改】特召限制：必须是「大墓」怪兽才能从 手卡·卡组·额外卡组 特召
+-- 特召限制：手卡·卡组·额外卡组只能特召「大墓」怪兽
 function cm.splimit(e, c, sump, sumtype, sumpos, targetp, se)
 	if c:IsLocation(LOCATION_HAND + LOCATION_DECK + LOCATION_EXTRA) then
 		return not (c:IsSetCard(0x3e11) and c:IsType(TYPE_MONSTER))
@@ -81,7 +83,10 @@ function cm.splimit(e, c, sump, sumtype, sumpos, targetp, se)
 end
 
 function cm.tg2(e, tp, eg, ep, ev, re, r, rp, chk)
-	if chk == 0 then return true end
+	if chk == 0 then
+		return Duel.GetFieldGroupCount(tp, 0, LOCATION_DECK) > 0
+			or Duel.GetFieldGroupCount(tp, LOCATION_DECK, 0) > 0
+	end
 	Duel.SetOperationInfo(0, CATEGORY_TOGRAVE, nil, 2, PLAYER_ALL, LOCATION_DECK)
 end
 
@@ -89,5 +94,7 @@ function cm.op2(e, tp, eg, ep, ev, re, r, rp)
 	local g1 = Duel.GetDecktopGroup(tp, 2)
 	local g2 = Duel.GetDecktopGroup(1 - tp, 2)
 	g1:Merge(g2)
-	Duel.SendtoGrave(g1, REASON_EFFECT)
+	if g1:GetCount() > 0 then
+		Duel.SendtoGrave(g1, REASON_EFFECT)
+	end
 end

@@ -43,7 +43,7 @@ function s.initial_effect(c)
 end
 
 function s.spcon1(e,tp,eg,ep,ev,re,r,rp)
-	local b1=Duel.IsExistingMatchingCard(aux.FilterBoolFunction(Card.IsFaceup,Card.IsSetCard,0x1FC6),tp,LOCATION_MZONE,0,1,nil)
+	local b1=Duel.IsExistingMatchingCard(aux.FilterBoolFunction(Card.IsFaceup,Card.IsSetCard,0xD56),tp,LOCATION_MZONE,0,1,nil)
 	local b2=Duel.IsExistingMatchingCard(Card.IsFacedown,tp,LOCATION_MZONE,0,1,nil)
 	return b1 or b2
 end
@@ -72,7 +72,7 @@ function s.spcost2(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.spfilter2(c,e,tp)
-	return c:IsSetCard(0x1FC6) and c:IsType(TYPE_MONSTER) and not c:IsCode(id)
+	return c:IsSetCard(0xD56) and c:IsType(TYPE_MONSTER) and not c:IsCode(id)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 end
 

@@ -37,7 +37,7 @@ end
 
 -- 重叠超量召唤：2·4·6阶「铁鳞」超量怪兽
 function s.ovfilter(c)
-	return c:IsFaceup() and c:IsType(TYPE_XYZ) and c:IsSetCard(0x1F7A)
+	return c:IsFaceup() and c:IsType(TYPE_XYZ) and c:IsSetCard(0xD54)
 		and (c:GetRank()==2 or c:GetRank()==4 or c:GetRank()==6)
 end
 
@@ -61,7 +61,7 @@ end
 
 --① 目标：从手卡·卡组·墓地尽可能特召「铁鳞」通常怪兽
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1F7A) and c:IsType(TYPE_NORMAL) 
+	return c:IsSetCard(0xD54) and c:IsType(TYPE_NORMAL) 
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE)
 end
 
@@ -94,7 +94,7 @@ function s.spop1(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.splimit(e,c)
-	return c:IsLocation(LOCATION_EXTRA) and not c:IsSetCard(0x1F7A)
+	return c:IsLocation(LOCATION_EXTRA) and not c:IsSetCard(0xD54)
 end
 
 --② 条件：对方发动怪兽效果

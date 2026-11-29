@@ -13,10 +13,17 @@ function s.initial_effect(c)
 	e1:SetTarget(s.target)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
-	local e2=aux.AddRitualProcGreater2(c,s.rsfilter,LOCATION_HAND+LOCATION_GRAVE,nil,nil,false,s.extraop)
-	e2:SetDescription(aux.Stringid(id,1))
-	e2:SetCode(EVENT_CHAINING)
-	e2:SetCondition(s.condition2)
+	--解放不死族怪兽，破坏卡或特殊召唤衍生物
+	local e2=Effect.CreateEffect(c)
+	e2:SetDescription(aux.Stringid(id,2))
+	e2:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON)
+	e2:SetType(EFFECT_TYPE_ACTIVATE)
+	e2:SetCode(EVENT_FREE_CHAIN)
+	e2:SetCountLimit(1,id+1)
+	e2:SetCost(s.cost2)
+	e2:SetTarget(s.tg2)
+	e2:SetOperation(s.op2)
+	c:RegisterEffect(e2)
 end
 function s.condition(e,tp,eg,ep,ev,re,r,rp)
 	local rc=re:GetHandler()
@@ -129,22 +136,68 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:CompleteProcedure()
 	end
 end
-function s.rsfilter(c,e,tp)
-	return c:IsSetCard(61000203)
+function s.relfilter(c)
+	return c:IsRace(RACE_ZOMBIE) and c:IsReleasable()
 end
-function s.condition2(e,tp,eg,ep,ev,re,r,rp)
-	if not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
-	local tg=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS)
-	return tg and tg:IsExists(Card.IsOnField,1,nil,tp)
+function s.cost2(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then
+		return Duel.IsExistingMatchingCard(s.relfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,1,nil)
+	end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)
+	local g=Duel.SelectMatchingCard(tp,s.relfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,1,99,nil)
+	e:SetLabel(Duel.Release(g,REASON_COST))
 end
-function s.extraop(e,tp,eg,ep,ev,re,r,rp,tc,mat)
-	if not tc then return end
-	local ct=ev
-	local label=Duel.GetFlagEffectLabel(0,21501505)
-	if label then
-		if ev==bit.rshift(label,16) then ct=bit.band(label,0xffff) end
+function s.kfilter(c)
+	return c:IsFaceup() and c:IsCode(61000203)
+end
+function s.tg2(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then
+		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+			or Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 	end
-	if Duel.CheckChainTarget(ct,tc) then
-		Duel.ChangeTargetCard(ev,Group.FromCards(tc))
+end
+function s.op2(e,tp,eg,ep,ev,re,r,rp)
+	local ct=e:GetLabel()
+	if ct<1 then ct=1 end
+	if not Duel.IsExistingMatchingCard(s.kfilter,tp,LOCATION_MZONE,0,1,nil) then
+		ct=1
 	end
+	local can_destroy=Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
+	local can_summon=Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+	local op
+	if can_destroy and can_summon then
+		op=Duel.SelectOption(tp,aux.Stringid(id,3),aux.Stringid(id,4))
+	elseif can_destroy then
+		op=0
+	elseif can_summon then
+		op=1
+	else
+		return
+	end
+	if op==0 then
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
+		local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,ct,nil)
+		if g:GetCount()>0 then
+			Duel.Destroy(g,REASON_EFFECT)
+		end
+	else
+		s.tokensummon(tp,ct)
+	end
+end
+function s.tokensummon(tp,ct)
+	local ft=math.min(ct,Duel.GetLocationCount(tp,LOCATION_MZONE))
+	for i=1,ft do
+		if i>1 and not Duel.SelectYesNo(tp,aux.Stringid(id,5)) then break end
+		local token=Duel.CreateToken(tp,61000204)
+		if token:GetType()==0 then
+			token:SetType(TYPE_MONSTER+TYPE_TOKEN)
+		end
+		token:SetRace(RACE_ZOMBIE)
+		token:SetAttribute(ATTRIBUTE_LIGHT)
+		token:SetLevel(8)
+		token:SetAttack(2500)
+		token:SetDefense(0)
+		if not Duel.SpecialSummonStep(token,0,tp,tp,false,false,POS_FACEUP) then break end
+	end
+	Duel.SpecialSummonComplete()
 end

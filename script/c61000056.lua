@@ -2,7 +2,7 @@
 -- 效果文本：
 --   这个卡名在规则上也当作「云剑」卡使用。这个卡名的卡1回合只能发动1张。
 --   ①：作为这张卡发动时的效果处理，可以从卡组选1张「云剑」卡送去墓地（这个效果发动的回合，自己若非不能通常召唤的怪兽则不能特殊召唤，也不能把那个的怪兽效果发动）。
---   ②：1回合1次，自己在连锁2以后把「云剑」卡的效果发动的场合，可以让自己手卡·场上的1张陷阱卡送去墓地，从卡组抽1张。
+--   ②：1回合1次，自己在连锁2以后把「云剑」卡的效果发动的场合，可以让自己手卡·场上的1张魔法·陷阱卡送去墓地，从卡组抽1张。
 --   ③：每次自己把「云剑」卡的效果发动，自己场上守备表示的怪兽的守备力上升400，自己场上没有怪兽存在的场合，把1只「云影衍生物」特殊召唤。
 local s,id,o=GetID()
 s.setcode=0xa7c0
@@ -59,35 +59,41 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then Duel.SendtoGrave(g,REASON_EFFECT) end
 end
 
--- 自肃：只能特召不能通常召唤的怪兽；不能把怪兽效果发动
+-- 自肃：这个效果发动的回合，自己若不把手卡·场上的1张卡送去墓地则不能把怪兽的效果发动
+--   参考 6855503：EFFECT_ACTIVATE_COST，costchk 判能否支付，costop 实际支付
 function s.applylimit(e,tp)
 	local c=e:GetHandler()
-	local e1=Effect.CreateEffect(c)
-	e1:SetType(EFFECT_TYPE_FIELD)
-	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
-	e1:SetTargetRange(1,0)
-	e1:SetTarget(s.splimit)
-	e1:SetReset(RESET_PHASE+PHASE_END)
-	Duel.RegisterEffect(e1,tp)
-	local e2=Effect.CreateEffect(c)
-	e2:SetType(EFFECT_TYPE_FIELD)
-	e2:SetCode(EFFECT_CANNOT_ACTIVATE)
-	e2:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
-	e2:SetTargetRange(1,0)
-	e2:SetValue(s.actlimit)
-	e2:SetReset(RESET_PHASE+PHASE_END)
-	Duel.RegisterEffect(e2,tp)
+	local el=Effect.CreateEffect(c)
+	el:SetType(EFFECT_TYPE_FIELD)
+	el:SetCode(EFFECT_ACTIVATE_COST)
+	el:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	el:SetTargetRange(1,0)
+	el:SetTarget(s.costtg)
+	el:SetCost(s.costchk)
+	el:SetOperation(s.costop)
+	el:SetReset(RESET_PHASE+PHASE_END)
+	Duel.RegisterEffect(el,tp)
 end
 
--- 与 22420202 同款检测
-function s.splimit(e,c)
-	return c:IsSummonableCard() and c:GetOriginalType()&(TYPE_SPELL|TYPE_TRAP|TYPE_TRAPMONSTER)==0
+-- 只对怪兽的效果发动追加费用
+function s.costtg(e,te,tp)
+	if te==nil then return false end
+	return te:IsActiveType(TYPE_MONSTER)
 end
 
-function s.actlimit(e,re,rp)
-	local h=re:GetHandler()
-	return h~=nil and h:IsType(TYPE_MONSTER) and h:IsSummonableCard()
+function s.gyfilter(c)
+	return c:IsAbleToGraveAsCost()
+end
+
+function s.costchk(e,te_or_c,tp)
+	return Duel.IsExistingMatchingCard(s.gyfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,1,nil)
+end
+
+function s.costop(e,tp,eg,ep,ev,re,r,rp)
+	Duel.Hint(HINT_CARD,0,id)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
+	local g=Duel.SelectMatchingCard(tp,s.gyfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,1,1,nil)
+	if g:GetCount()>0 then Duel.SendtoGrave(g,REASON_COST) end
 end
 
 -- ②：正在处理的这条连锁是2以上，且是自己在处理「云剑」卡的效果
@@ -101,7 +107,7 @@ function s.con2(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.costfilter(c)
-	return c:IsType(TYPE_TRAP) and c:IsAbleToGraveAsCost()
+	return c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToGraveAsCost()
 end
 
 function s.op2(e,tp,eg,ep,ev,re,r,rp)

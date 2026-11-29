@@ -56,7 +56,7 @@ function s.spcon1(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.spcfilter(c)
-	return c:IsFacedown() or c:IsSetCard(0x1FC6)
+	return c:IsFacedown() or c:IsSetCard(0xD56)
 end
 
 function s.sptg1(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -84,14 +84,14 @@ end
 
 function s.tktg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		and Duel.IsPlayerCanSpecialSummonMonster(tp,45205804,0x1FC6,TYPES_TOKEN,RACE_FAIRY,ATTRIBUTE_WATER,6,0,0) end
+		and Duel.IsPlayerCanSpecialSummonMonster(tp,45205804,0xD56,TYPES_TOKEN,RACE_FAIRY,ATTRIBUTE_WATER,6,0,0) end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,0,0)
 	Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,1,0,0)
 end
 
 function s.tkop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	if not Duel.IsPlayerCanSpecialSummonMonster(tp,45205804,0x1FC6,TYPES_TOKEN,RACE_FAIRY,ATTRIBUTE_WATER,6,0,0) then return end
+	if not Duel.IsPlayerCanSpecialSummonMonster(tp,45205804,0xD56,TYPES_TOKEN,RACE_FAIRY,ATTRIBUTE_WATER,6,0,0) then return end
 	local token=Duel.CreateToken(tp,45205804)
 	Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
 	--自肃：这个回合不用里侧守备表示不能特召（除额外外）

@@ -39,6 +39,7 @@ function c31280173.initial_effect(c)
 	e4:SetOperation(c31280173.operation1)
 	c:RegisterEffect(e4)
 end
+c31280173.material_type=TYPE_SYNCHRO
 function c31280173.scsfilter(c)
 	return c:IsRace(RACE_FAIRY) and c:IsType(TYPE_SYNCHRO)
 end

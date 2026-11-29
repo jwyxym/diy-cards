@@ -2,20 +2,20 @@
 -- id: 71010284
 
 local s, id = GetID()
-local LIBRA_ID = 71000278
+local LIBRA_ID = 71000278 -- 普通「十二星天·莉布拉」
 
 function s.initial_effect(c)
     c:EnableReviveLimit()
 
-    -- 1. 基础超量：12星×3（官方库）
-    aux.AddXyzProcedure(c, nil, 12, 3)
+    -- 1. 基础超量召唤：12星怪兽×3
+    aux.AddXyzProcedure(c, nil, 12, 3) 
 
-    -- 2. 特殊重叠：纯手写（不判定空地）
+    -- 2. 特殊重叠：在自己场上的1只12星「十二星天·莉布拉」上重叠
     local e_special = Effect.CreateEffect(c)
     e_special:SetDescription(aux.Stringid(id, 2))
     e_special:SetType(EFFECT_TYPE_FIELD)
     e_special:SetCode(EFFECT_SPSUMMON_PROC)
-    e_special:SetProperty(EFFECT_FLAG_UNCOPYABLE + EFFECT_FLAG_CANNOT_DISABLE)
+    e_special:SetProperty(EFFECT_FLAG_UNCOPYABLE + EFFECT_FLAG_CANNOT_DISABLE + EFFECT_FLAG_SPSUM_PARAM)
     e_special:SetRange(LOCATION_EXTRA)
     e_special:SetTargetRange(POS_FACEUP_ATTACK, 0)
     e_special:SetValue(SUMMON_TYPE_XYZ) 
@@ -25,6 +25,7 @@ function s.initial_effect(c)
     e_special:SetOperation(s.xyzop1)
     c:RegisterEffect(e_special)
 
+    -- 规则上视为同名
     local e_alias = Effect.CreateEffect(c)
     e_alias:SetType(EFFECT_TYPE_SINGLE)
     e_alias:SetProperty(EFFECT_FLAG_CANNOT_DISABLE + EFFECT_FLAG_UNCOPYABLE)
@@ -32,6 +33,7 @@ function s.initial_effect(c)
     e_alias:SetValue(LIBRA_ID)
     c:RegisterEffect(e_alias)
 
+    -- ● 攻击宣言炸卡（需有素材）
     local e4 = Effect.CreateEffect(c)
     e4:SetDescription(aux.Stringid(id, 0))
     e4:SetCategory(CATEGORY_DESTROY)
@@ -43,6 +45,7 @@ function s.initial_effect(c)
     e4:SetOperation(s.desop)
     c:RegisterEffect(e4)
 
+    -- ①：离场后结束阶段拉普通莉布拉
     local e7 = Effect.CreateEffect(c)
     e7:SetDescription(aux.Stringid(id, 1))
     e7:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -56,6 +59,7 @@ function s.initial_effect(c)
     e7:SetOperation(s.spop)
     c:RegisterEffect(e7)
 
+    -- ②：无素材攻防变0
     local e8 = Effect.CreateEffect(c)
     e8:SetType(EFFECT_TYPE_SINGLE)
     e8:SetCode(EFFECT_SET_ATTACK)
@@ -71,14 +75,14 @@ function s.initial_effect(c)
 end
 
 function s.matfilter1(c)
-    return c:IsCode(LIBRA_ID) and c:IsLevel(12) and not c:IsType(TYPE_XYZ)
+    return c:IsCode(LIBRA_ID) and c:IsLevel(12)
 end
 
--- 【核心修复】去掉 GetLocationCountFromEx 判定
 function s.xyzcon1(e, c)
     if c == nil then return true end
     local tp = c:GetControler()
-    return Duel.IsExistingMatchingCard(s.matfilter1, tp, LOCATION_MZONE, 0, 1, nil)
+    return Duel.GetLocationCountFromEx(tp, tp, c) > 0
+        and Duel.IsExistingMatchingCard(s.matfilter1, tp, LOCATION_MZONE, 0, 1, nil)
 end
 
 function s.xyztg1(e, tp, eg, ep, ev, re, r, rp, chk)
@@ -113,20 +117,25 @@ function s.nomatcon(e)
     return not s.matcon(e)
 end
 
+-- 炸卡条件
 function s.descon(e, tp, eg, ep, ev, re, r, rp)
     if not s.matcon(e) then return false end
     local a = Duel.GetAttacker()
     local d = Duel.GetAttackTarget()
+    
     if a:GetControler() ~= tp then return false end
     if not d or d:GetControler() == tp then return false end
+    
+    -- 攻击者必须是这张卡 或者 露法丝
     if not (a == e:GetHandler() or a:IsCode(71000242)) then return false end
+    
     return Duel.IsExistingMatchingCard(Card.IsCode, tp, LOCATION_MZONE, 0, 1, nil, 71000242)
 end
 
 function s.destg(e, tp, eg, ep, ev, re, r, rp, chk)
     if chk == 0 then
         local d = Duel.GetAttackTarget()
-        return d and d:IsRelateToBattle() and d:IsDestructable()
+        return d and d:IsRelateToBattle()
     end
     local d = Duel.GetAttackTarget()
     Duel.SetTargetCard(d)
@@ -136,9 +145,11 @@ end
 function s.desop(e, tp, eg, ep, ev, re, r, rp)
     local c = e:GetHandler()
     local d = Duel.GetFirstTarget()
-    if d and d:IsRelateToBattle() and d:IsLocation(LOCATION_MZONE) then
+    if d and d:IsRelateToBattle() then
         Duel.Destroy(d, REASON_EFFECT)
     end
+    
+    -- 【新增】发动后，这张卡不能攻击
     if c:IsRelateToEffect(e) then
         local e1 = Effect.CreateEffect(c)
         e1:SetType(EFFECT_TYPE_SINGLE)
@@ -168,8 +179,10 @@ end
 
 function s.spop(e, tp, eg, ep, ev, re, r, rp)
     if Duel.GetLocationCount(tp, LOCATION_MZONE) <= 0 then return end
+    
     local g = Duel.GetMatchingGroup(s.spfilter, tp, LOCATION_GRAVE + LOCATION_REMOVED, 0, nil, e, tp)
     if g:GetCount() == 0 then return end
+    
     Duel.Hint(HINT_SELECTMSG, tp, HINTMSG_SPSUMMON)
     local sg = g:Select(tp, 1, 1, nil)
     if sg:GetCount() > 0 then

@@ -53,7 +53,7 @@ function s.spcon1(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.setfilter(c)
-	return c:IsSetCard(0x1FC6) and c:IsType(TYPE_TRAP) and c:IsType(TYPE_CONTINUOUS)
+	return c:IsSetCard(0xD56) and c:IsType(TYPE_TRAP) and c:IsType(TYPE_CONTINUOUS)
 		and not c:IsCode(id) and (c:IsLocation(LOCATION_DECK) or c:IsLocation(LOCATION_GRAVE))
 end
 

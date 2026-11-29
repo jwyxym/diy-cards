@@ -66,6 +66,7 @@ function s.tg(e,tp,eg,ep,ev,re,r,rp,chk)
 		end
 	end
 	e:SetLabel(op)
+	Duel.RegisterFlagEffect(tp,({id+30000,id+40000,id+50000})[op+1],RESET_PHASE+PHASE_END,0,1)
 	if op==0 then
 		Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_EXTRA)
 	elseif op==2 then
@@ -75,7 +76,6 @@ function s.tg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function s.op(e,tp,eg,ep,ev,re,r,rp)
 	local op=e:GetLabel()
-	Duel.RegisterFlagEffect(tp,({id+30000,id+40000,id+50000})[op+1],RESET_PHASE+PHASE_END,0,1)
 	if op==0 then
 		s.aop(e,tp,eg,ep,ev,re,r,rp)
 	elseif op==1 then
@@ -100,7 +100,7 @@ function s.bop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()<3 then return end
 	Duel.ConfirmCards(1-tp,g)
 	local cc=e:GetHandler()
-	local mg=Duel.GetMatchingGroup(s.cxmonster,tp,LOCATION_MZONE,0,nil)
+	local mg=Duel.GetMatchingGroup(s.cxcard,tp,LOCATION_ONFIELD,0,nil)
 	for tc in aux.Next(mg) do s.regind(tc,cc) end
 	local ce=Effect.CreateEffect(cc)
 	ce:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
@@ -109,8 +109,8 @@ function s.bop(e,tp,eg,ep,ev,re,r,rp)
 	ce:SetReset(RESET_PHASE+PHASE_END)
 	Duel.RegisterEffect(ce,tp)
 end
-function s.cxmonster(c)
-	return c:IsFaceup() and c:IsSetCard(0xe99) and c:IsType(TYPE_MONSTER)
+function s.cxcard(c)
+	return c:IsSetCard(0xe99)
 end
 function s.regind(tc,cc)
 	if tc:GetFlagEffect(id)~=0 then return end
@@ -128,7 +128,7 @@ function s.indval(e,re,r,rp)
 	return 1
 end
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	local g=eg:Filter(s.cxmonster,nil)
+	local g=eg:Filter(s.cxcard,nil)
 	if g:GetCount()==0 then return end
 	local cc=e:GetHandler()
 	for tc in aux.Next(g) do s.regind(tc,cc) end

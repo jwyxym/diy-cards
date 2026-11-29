@@ -1,5 +1,5 @@
 --湖面的舞花
-local s,id=GetID()
+local s,id,o=GetID()
 function s.initial_effect(c)
 	--activate
 	local e1=Effect.CreateEffect(c)
@@ -12,10 +12,17 @@ function s.initial_effect(c)
 	e1:SetOperation(s.activate)
 	c:RegisterEffect(e1)
 end
+function s.drawcount(c)
+	local ct=0
+	if c:IsType(TYPE_RITUAL) then ct=ct+1 end
+	if c:IsType(TYPE_PENDULUM) then ct=ct+1 end
+	return ct
+end
 function s.filter(c,tp)
+	local ct=s.drawcount(c)
 	return c:IsType(TYPE_RITUAL+TYPE_FUSION+TYPE_SYNCHRO+TYPE_XYZ+TYPE_PENDULUM+TYPE_LINK)
 		and c:IsAbleToDeck()
-		and (not c:IsType(TYPE_RITUAL+TYPE_PENDULUM) or Duel.IsPlayerCanDraw(tp,1))
+		and (ct==0 or Duel.IsPlayerCanDraw(tp,ct))
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsControler(tp) and chkc:IsLocation(LOCATION_MZONE+LOCATION_GRAVE) and s.filter(chkc,tp) end
@@ -37,8 +44,9 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 			Duel.SetOperationInfo(0,CATEGORY_DESTROY,dg,1,0,0)
 		end
 	end
-	if tc:IsType(TYPE_RITUAL+TYPE_PENDULUM) then
-		Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)
+	local dc=s.drawcount(tc)
+	if dc>0 then
+		Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,dc)
 	end
 	if e:IsHasType(EFFECT_TYPE_ACTIVATE) then
 		Duel.SetChainLimit(s.chainlm)
@@ -66,6 +74,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			e1:SetValue(math.ceil(sc:GetAttack()/2))
 			sc:RegisterEffect(e1)
+			Duel.NegateRelatedChain(sc,RESET_TURN_SET)
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
 			e2:SetCode(EFFECT_DISABLE)
@@ -74,6 +83,7 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			local e3=Effect.CreateEffect(c)
 			e3:SetType(EFFECT_TYPE_SINGLE)
 			e3:SetCode(EFFECT_DISABLE_EFFECT)
+			e3:SetValue(RESET_TURN_SET)
 			e3:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			sc:RegisterEffect(e3)
 		end
@@ -87,11 +97,12 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Destroy(g,REASON_EFFECT)
 		end
 	end
-	if tc:IsType(TYPE_RITUAL+TYPE_PENDULUM) then
+	local dc=s.drawcount(tc)
+	if dc>0 then
 		Duel.BreakEffect()
-		if Duel.IsPlayerCanDraw(tp,1) then
+		if Duel.IsPlayerCanDraw(tp,dc) then
 			Duel.ShuffleDeck(tp)
-			Duel.Draw(tp,1,REASON_EFFECT)
+			Duel.Draw(tp,dc,REASON_EFFECT)
 		end
 	end
 end

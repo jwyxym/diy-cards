@@ -41,7 +41,7 @@ function s.thfilter(c,race,att,atk,def)
 	if c:GetAttribute()==att then res=res+1 end
 	if c:GetAttack()==atk then res=res+1 end
 	if c:GetDefense()==def then res=res+1 end
-	return res==3 and c:IsAbleToHand()
+	return res>=3 and c:IsAbleToHand()
 end
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
@@ -67,6 +67,13 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	end
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetCode(EFFECT_EXTRA_SUMMON_COUNT)
+	e1:SetTargetRange(LOCATION_HAND+LOCATION_MZONE,0)
+	e1:SetValue(1)
+	e1:SetReset(RESET_PHASE+PHASE_END)
+	Duel.RegisterEffect(e1,tp)
 end
 function s.cfilter(c,tp)
 	return aux.nzatk(c) and Duel.IsExistingMatchingCard(s.atkfilter,tp,LOCATION_GRAVE,0,1,nil)
@@ -81,6 +88,7 @@ function s.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SelectTarget(tp,s.cfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,1,nil,tp)
 end
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and aux.nzatk(tc) then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)
@@ -90,12 +98,18 @@ function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 			local atk=dc:GetAttack()
 			if Duel.SendtoDeck(dc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0
 				and dc:IsLocation(LOCATION_DECK+LOCATION_EXTRA) then
-				local e1=Effect.CreateEffect(e:GetHandler())
+				local e1=Effect.CreateEffect(c)
 				e1:SetType(EFFECT_TYPE_SINGLE)
 				e1:SetCode(EFFECT_UPDATE_ATTACK)
-				e1:SetValue(-atk)
+				e1:SetValue(atk)
 				e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-				tc:RegisterEffect(e1)
+				c:RegisterEffect(e1)
+				local e2=Effect.CreateEffect(c)
+				e2:SetType(EFFECT_TYPE_SINGLE)
+				e2:SetCode(EFFECT_UPDATE_ATTACK)
+				e2:SetValue(-atk)
+				e2:SetReset(RESET_EVENT+RESETS_STANDARD)
+				tc:RegisterEffect(e2)
 				if tc:IsAttack(0) then
 					Duel.Destroy(tc,REASON_EFFECT)
 				end

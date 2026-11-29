@@ -3,7 +3,10 @@
 -- 「赞颂音乐的人偶」(15040037) 卡名记述
 local s,id=GetID()
 function s.initial_effect(c)
-aux.AddCodeList(c,15040037)  -- 此卡记述「赞颂音乐的人偶」
+    -- 声明卡名记述与素材记述
+    aux.AddCodeList(c,15040037)
+    aux.AddMaterialCodeList(c,15040037)
+
     c:EnableReviveLimit()
 
     -- 手动超量召唤：记述「赞颂音乐的人偶」的6星怪兽2只以上
@@ -69,15 +72,16 @@ aux.AddCodeList(c,15040037)  -- 此卡记述「赞颂音乐的人偶」
     c:RegisterEffect(e3)
 end
 
--- 超量召唤相关函数
+-- 修复：超量素材过滤，必须加上 c:IsFaceup() 以排除里侧怪兽
 function s.xyzfilter(c)
-    return c:IsLevel(6) and aux.IsCodeListed(c,15040037)
+    return c:IsFaceup() and c:IsLevel(6) and aux.IsCodeListed(c,15040037)
 end
+
+-- 超量召唤条件（叠放不需要空地，移除 LocationCount 限制）
 function s.xyzcon(e,c)
     if c==nil then return true end
     local tp=c:GetControler()
-    return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-        and Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_MZONE,0,2,nil)
+    return Duel.IsExistingMatchingCard(s.xyzfilter,tp,LOCATION_MZONE,0,2,nil)
 end
 function s.xyztg(e,tp,eg,ep,ev,re,r,rp,chk,c)
     if chk==0 then return true end
@@ -147,6 +151,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
     e1:SetReset(RESET_PHASE+PHASE_END)
     Duel.RegisterEffect(e1,tp)
 end
+
 function s.tgtfilter(e,c)
     -- 仅保护自己场上的中央主要怪兽区域（序列为2）的怪兽
     return c:IsLocation(LOCATION_MZONE) and c:GetSequence()==2

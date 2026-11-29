@@ -31,7 +31,7 @@ function s.lcheck(g)
 	return g:IsExists(s.mfilter,1,nil)
 end
 function s.mfilter(c)
-	return c:IsAttack(0) and c:IsRace(RACE_WYRM) and c:IsAttribute(ATTRIBUTE_WATER)
+	return c:IsRace(RACE_WYRM) and c:IsAttribute(ATTRIBUTE_WATER)
 end
 function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_LINK)

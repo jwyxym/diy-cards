@@ -1,6 +1,6 @@
 --谜题漩涡：福尔摩斯 (45205325)
 --卡密ID: 45205325
---字段代码: 0x1D5C
+--字段代码: 0xD50
 
 local s,id=GetID()
 
@@ -16,7 +16,7 @@ function s.initial_effect(c)
     e_code:SetType(EFFECT_TYPE_SINGLE)
     e_code:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
     e_code:SetCode(EFFECT_ADD_SETCODE)
-    e_code:SetValue(0x1D5C)
+    e_code:SetValue(0xD50)
     c:RegisterEffect(e_code)
     
     --不能作为融合素材
@@ -83,7 +83,7 @@ end
 
 --融合素材条件1：7星以上的侦探怪兽
 function s.fusfilter1(c)
-    return c:IsSetCard(0x1D5C) and c:IsLevelAbove(7)
+    return c:IsSetCard(0xD50) and c:IsLevelAbove(7)
 end
 
 --融合素材条件2：魔法师族怪兽
@@ -104,7 +104,7 @@ end
 --②效果：从卡组送墓过滤
 function s.gvfilter(c)
     if not c:IsType(TYPE_MONSTER) then return false end
-    return c:IsSetCard(0x1D5C) or (c:IsRace(RACE_SPELLCASTER) and c:IsLevelAbove(7))
+    return c:IsSetCard(0xD50) or (c:IsRace(RACE_SPELLCASTER) and c:IsLevelAbove(7))
 end
 
 function s.gvtg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -128,7 +128,7 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.spfilter(c,e,tp)
-    return c:IsSetCard(0x1D5C) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+    return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)

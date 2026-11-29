@@ -75,7 +75,7 @@ function s.relfilter(c,tp)
 end
 
 function s.fusfilter(c,e,tp)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_FUSION) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_FUSION) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)
 end
 
 function s.fustg(e,tp,eg,ep,ev,re,r,rp,chk)

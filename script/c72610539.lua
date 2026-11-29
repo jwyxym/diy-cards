@@ -67,7 +67,7 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function s.ffilter(c,e,tp,qc)
-	return c:IsType(TYPE_FUSION) and aux.IsCodeListed(c,72610521) and c:CheckFusionMaterial()
+	return c:IsType(TYPE_FUSION) and c:IsSetCard(0x72a) and c:CheckFusionMaterial()
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false) and Duel.GetLocationCountFromEx(tp,tp,qc,c)>0
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)

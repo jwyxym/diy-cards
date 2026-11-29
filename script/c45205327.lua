@@ -1,6 +1,6 @@
 --侦探：真相看破
 --卡密ID: 45205327
---字段代码: 0x1D5C
+--字段代码: 0xD50
 
 local s,id=GetID()
 
@@ -29,7 +29,7 @@ function s.negcon(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.filter7star(c)
-	return c:IsFaceup() and c:IsSetCard(0x1D5C) and c:IsLevelAbove(7)
+	return c:IsFaceup() and c:IsSetCard(0xD50) and c:IsLevelAbove(7)
 end
 
 function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)

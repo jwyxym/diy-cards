@@ -3,7 +3,7 @@ local s,id=GetID()
 function s.initial_effect(c)
 	aux.AddCodeList(c,id)
 	c:EnableReviveLimit()
-	aux.AddFusionProcMix(c,true,true,aux.FilterBoolFunction(Card.IsSetCard,0x1D5C),aux.FilterBoolFunction(Card.IsRace,RACE_SPELLCASTER))
+	aux.AddFusionProcMix(c,true,true,aux.FilterBoolFunction(Card.IsSetCard,0xD50),aux.FilterBoolFunction(Card.IsRace,RACE_SPELLCASTER))
 	
 	--这张卡在规则上也当作「侦探」卡使用
 	local e0=Effect.CreateEffect(c)
@@ -11,7 +11,7 @@ function s.initial_effect(c)
 	e0:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
 	e0:SetCode(EFFECT_ADD_SETCODE)
 	e0:SetRange(LOCATION_MZONE+LOCATION_GRAVE)
-	e0:SetValue(0x1D5C)
+	e0:SetValue(0xD50)
 	c:RegisterEffect(e0)
 	
 	--①效果：特殊召唤的场合，宣言种类，确认对方卡组上方3张，有宣言种类则抽1
@@ -71,7 +71,7 @@ function s.drop(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1D5C) and c:IsType(TYPE_FUSION) and c:IsLevel(10)
+	return c:IsSetCard(0xD50) and c:IsType(TYPE_FUSION) and c:IsLevel(10)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 

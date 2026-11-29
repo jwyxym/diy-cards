@@ -1,8 +1,8 @@
 -- 云剑·月影（ID: 61000048）通常陷阱
 -- 效果文本：
 --   这个卡名的①②的效果1回合只能有1次使用其中任意1个。自己回合，这张卡的发动从手卡也能用。
---   ①：选这张卡以外的手卡·场上的1张陷阱卡送去墓地才能发动。自己从卡组抽1张。连锁「云剑」卡的效果把这张卡发动的场合，可以再选场上的1张表侧表示的卡的效果直到回合结束时无效。
---   ②：这张卡在墓地存在，自己在连锁2以后把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
+--   ①：选这张卡以外的手卡·场上的1张魔法·陷阱卡送去墓地才能发动。自己从卡组抽1张。连锁「云剑」卡的效果把这张卡发动的场合，可以再选场上的1张表侧表示的卡的效果直到回合结束时无效。
+--   ②：这张卡在墓地存在，自己在把「云剑」卡的效果发动时才能发动。这张卡加入手卡。
 local s,id,o=GetID()
 s.setcode=0xa7c0
 
@@ -45,9 +45,9 @@ function s.handcon(e)
 	return Duel.GetTurnPlayer()==e:GetHandlerPlayer()
 end
 
--- 费用：这张卡以外的手卡·场上1张陷阱卡送墓
+-- 费用：这张卡以外的手卡·场上1张魔法·陷阱卡送墓
 function s.cfilter(c,ec)
-	return c~=ec and c:IsType(TYPE_TRAP) and c:IsAbleToGraveAsCost()
+	return c~=ec and c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsAbleToGraveAsCost()
 end
 
 function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -97,9 +97,9 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 	tc:RegisterEffect(e2)
 end
 
--- ② 条件：连锁2以后、自己把「云剑」卡的效果发动
+-- ② 条件：自己把「云剑」卡的效果发动
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
-	if ev<2 or re==nil then return false end
+	if re==nil then return false end
 	local h=re:GetHandler()
 	return h~=nil and h:IsSetCard(s.setcode) and h:GetControler()==tp
 end

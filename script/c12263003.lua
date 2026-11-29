@@ -1,6 +1,7 @@
---天水 ：岛屿摇篮
+-- 天水 ：岛屿摇篮
 function c12263003.initial_effect(c)
-	aux.AddLinkProcedure(c,aux.FilterBoolFunction(Card.IsType,TYPE_LINK+TYPE_RITUAL),1,1)
+	-- 【修改点1】：连接素材改为 电子界族Link2以上的连接怪兽 或 任意种族的仪式怪兽
+	aux.AddLinkProcedure(c, c12263003.matfilter, 1, 1)
 	c:EnableReviveLimit()
 
 	--①效果
@@ -34,6 +35,20 @@ function c12263003.initial_effect(c)
 	c:RegisterEffect(e3)
 end
 
+-- ==================== 连接素材过滤 ====================
+function c12263003.matfilter(c)
+	-- 1. 电子界族的连接2以上的连接怪兽
+	if c:IsRace(RACE_CYBERSE) and c:IsType(TYPE_LINK) and c:GetLink()>=2 then 
+		return true 
+	end
+	-- 2. 任意种族的仪式怪兽
+	if c:IsType(TYPE_RITUAL) then 
+		return true 
+	end
+	return false
+end
+
+-- ==================== ① 效果 ====================
 function c12263003.eqcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(function(c)
 		return (c:IsType(TYPE_LINK) or c:IsType(TYPE_RITUAL)) and c:IsFaceup()
@@ -68,6 +83,7 @@ function c12263003.eqop(e,tp,eg,ep,ev,re,r,rp)
 	c:RegisterEffect(e1)
 end
 
+-- ==================== ② 效果 ====================
 function c12263003.descon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return c:IsPreviousLocation(LOCATION_ONFIELD) and c:IsPreviousControler(tp)
@@ -88,8 +104,20 @@ function c12263003.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,function(c,e,tp)
 		return c:IsSetCard(0x5244) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 	end,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
+	
 	if #g>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+		
+		-- 【修改点2】：加入自肃，这个回合自己不是连接怪兽不能从额外卡组特殊召唤
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetType(EFFECT_TYPE_FIELD)
+		e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+		e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+		e1:SetTargetRange(1,0)
+		e1:SetTarget(function(e,c,sump,sumtype,sumpos,targetp,se)
+			return c:IsLocation(LOCATION_EXTRA) and not c:IsType(TYPE_LINK)
+		end)
+		e1:SetReset(RESET_PHASE+PHASE_END)
+		Duel.RegisterEffect(e1,tp)
 	end
 end
-

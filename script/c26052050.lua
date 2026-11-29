@@ -4,14 +4,20 @@
 local s,id=GetID()
 local RACE_BIRD = 512
 
+function s.is_bird(c)
+    if not c then return false end
+    local r=c:GetRace()
+    return (r & RACE_BIRD)~=0 or r==1029
+end
+
 function s.initial_effect(c)
-    -- ① 双方主要阶段，展示手卡，进行鸟兽族怪兽的上级召唤
+    -- ① 双方主要阶段，展示手卡，进行鸟兽族怪兽的上级召唤（1回合最多2次）
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
     e1:SetType(EFFECT_TYPE_QUICK_O)
     e1:SetCode(EVENT_FREE_CHAIN)
     e1:SetRange(LOCATION_HAND)
-    e1:SetCountLimit(99,id,EFFECT_COUNT_CODE_CHAIN)
+    e1:SetCountLimit(2,id)  -- 根据新文本，改为1回合2次
     e1:SetCondition(s.cond1)
     e1:SetCost(s.cost1)
     e1:SetTarget(s.tg1)
@@ -25,16 +31,11 @@ function s.initial_effect(c)
     e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
     e2:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_CARD_TARGET)
     e2:SetCode(EVENT_SUMMON_SUCCESS)
-    e2:SetCountLimit(99,id,EFFECT_COUNT_CODE_CHAIN)
+    e2:SetCountLimit(1,id+1000)
     e2:SetCondition(s.cond2)
     e2:SetTarget(s.tg2)
     e2:SetOperation(s.op2)
     c:RegisterEffect(e2)
-end
-
-function s.is_bird(c)
-    local r=c:GetRace()
-    return (r & RACE_BIRD)~=0 or r==1029
 end
 
 function s.adv(e,tp,filter)
@@ -76,6 +77,7 @@ function s.tg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     if chk==0 then return Duel.IsExistingTarget(s.tfilter,tp,LOCATION_ONFIELD,0,1,nil) end
     Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)
     local g=Duel.SelectTarget(tp,s.tfilter,tp,LOCATION_ONFIELD,0,1,1,nil)
+    Duel.HintSelection(g)
     Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
     Duel.SetOperationInfo(0,CATEGORY_DESTROY,nil,2,0,LOCATION_ONFIELD)
 end
@@ -84,9 +86,14 @@ function s.op2(e,tp,eg,ep,ev,re,r,rp)
     if tc and tc:IsRelateToEffect(e) then
         Duel.SendtoHand(tc,nil,REASON_EFFECT)
     end
-    local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,2,nil)
-    if g:GetCount()>0 then
+    -- 之后，选场上2张卡破坏
+    if Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,nil) then
         Duel.BreakEffect()
-        Duel.Destroy(g,REASON_EFFECT)
+        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
+        local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,2,nil)
+        if g:GetCount()>0 then
+            Duel.HintSelection(g)
+            Duel.Destroy(g,REASON_EFFECT)
+        end
     end
 end

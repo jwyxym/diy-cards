@@ -1,5 +1,5 @@
 local s,id=GetID()
-local id_dream_inf = 58850000
+local id_inf = 58850000
 
 function s.initial_effect(c)
     c:EnableReviveLimit()
@@ -43,7 +43,10 @@ function s.initial_effect(c)
 end
 
 function s.SynMaterialFilterExtra(c,tp,syncard)
-    return c:IsCanBeSynchroMaterial(syncard) and c:GetOwner()==tp
+    if not c:IsFaceup() then return false end
+    if c:GetOwner()==tp then return c:IsCanBeSynchroMaterial(syncard) end
+    local is_univ = Duel.IsExistingMatchingCard(Card.IsCode, tp, LOCATION_SZONE, 0, 1, nil, 58850070)
+    return is_univ and c:IsLevel(3) and c:IsControler(1-tp)
 end
 
 function s.GetSynMaterials(tp,syncard)
@@ -290,12 +293,12 @@ end
 
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)
     return eg:IsExists(function(c) 
-        return c:IsCode(id_dream_inf) and c:IsPreviousLocation(LOCATION_FZONE) 
+        return c:IsCode(id_inf) and c:IsPreviousLocation(LOCATION_FZONE) 
     end, 1, nil)
 end
 
 function s.spfilter(c,e,tp)
-    return aux.IsCodeListed(c, id_dream_inf) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+    return aux.IsCodeListed(c, id_inf) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 
 function s.gytg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -315,9 +318,7 @@ end
 function s.chcon(e,tp,eg,ep,ev,re,r,rp)
     if not re then return false end
     local rc=re:GetHandler()
-    return (aux.IsCodeListed(rc, id_dream_inf) or rc:IsCode(58850010) or rc:IsCode(58850030) or rc:IsCode(58850110)) 
-        and rc:GetControler()==tp 
-        and not rc:IsAttribute(ATTRIBUTE_FIRE) 
+    return rp==tp and (aux.IsCodeListed(rc, id_inf) or rc:IsCode(id_inf))
 end
 
 function s.chtg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -334,7 +335,9 @@ function s.chop(e,tp,eg,ep,ev,re,r,rp)
     if g:GetCount()>0 then
         Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
         local sg=g:Select(tp,1,1,nil)
-        Duel.SynchroSummon(tp,sg:GetFirst(),nil)
+        if sg:GetCount()>0 then
+            Duel.SynchroSummon(tp,sg:GetFirst(),nil)
+        end
     end
 
     local e3=Effect.CreateEffect(e:GetHandler())

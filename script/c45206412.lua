@@ -50,7 +50,7 @@ function s.relfilter(c)
 end
 
 function s.thfilter(c,tp)
-	if c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) then return true end
+	if c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) then return true end
 	if c:GetOwner()==1-tp then return true end
 	return false
 end
@@ -86,7 +86,7 @@ end
 -- 官方同款自诉判定
 function s.splimit(e,c)
 	return c:IsLocation(LOCATION_EXTRA) 
-		and not c:IsSetCard(0x1fa3) 
+		and not c:IsSetCard(0xD55) 
 		and c:GetOwner() ~= 1 - e:GetHandlerPlayer()
 end
 

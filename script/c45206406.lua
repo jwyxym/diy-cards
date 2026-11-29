@@ -47,7 +47,7 @@ function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.spfilter(c,e,tp)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsSummonable(true,nil)
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsSummonable(true,nil)
 end
 
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -69,7 +69,7 @@ end
 
 function s.thfilter(c,tp)
 	-- 本家魔陷（可以从卡组/墓地拿）
-	if c:IsSetCard(0x1fa3) and c:IsType(TYPE_SPELL+TYPE_TRAP) then return true end
+	if c:IsSetCard(0xD55) and c:IsType(TYPE_SPELL+TYPE_TRAP) then return true end
 	-- 原本持有者是对方的卡（只能从卡组拿，但为了统一判定，用位置过滤）
 	if c:GetOwner()==1-tp then return true end
 	return false
@@ -99,7 +99,7 @@ end
 
 -- 融合素材过滤（用于后续判定）
 function s.fusfilter(c,tp)
-	return (c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER)) or c:GetOwner()==1-tp
+	return (c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER)) or c:GetOwner()==1-tp
 end
 
 -- ★ 核心修复：分别选1张本家，和1张对方卡作为 Cost
@@ -122,7 +122,7 @@ function s.fuscost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.matfilter1(c)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_MONSTER) and c:IsReleasable()
 end
 
 function s.matfilter2(c,tp)
@@ -131,7 +131,7 @@ end
 
 -- 过滤：8星以下的本家融合怪
 function s.fusfilter_extra(c,e,tp)
-	return c:IsSetCard(0x1fa3) and c:IsType(TYPE_FUSION) 
+	return c:IsSetCard(0xD55) and c:IsType(TYPE_FUSION) 
 		and c:IsLevelBelow(8) 
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)
 end

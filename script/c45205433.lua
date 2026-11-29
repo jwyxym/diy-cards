@@ -27,7 +27,7 @@ function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.thfilter(c)
-	return c:IsSetCard(0x1F1E) and c:IsType(TYPE_TRAP) and (c:IsAbleToHand() or c:IsAbleToGrave())
+	return c:IsSetCard(0xD51) and c:IsType(TYPE_TRAP) and (c:IsAbleToHand() or c:IsAbleToGrave())
 end
 
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)

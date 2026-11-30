@@ -7,25 +7,11 @@ function s.initial_effect(c)
 	c:EnableReviveLimit()
 	aux.AddFusionProcFunRep(c,s.ffilter,3,true)
 
-	--①：自己·对方的战斗阶段内，这张卡不受对方的效果影响
+	--pierce
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
-	e1:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e1:SetCode(EFFECT_IMMUNE_EFFECT)
-	e1:SetRange(LOCATION_MZONE)
-	e1:SetCondition(s.bpcon)
-	e1:SetValue(s.efilter)
+	e1:SetCode(EFFECT_PIERCE)
 	c:RegisterEffect(e1)
-
-	--①：自己·对方的战斗阶段内，在同1次的战斗阶段中可以作3次攻击
-	local e2=Effect.CreateEffect(c)
-	e2:SetType(EFFECT_TYPE_SINGLE)
-	e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e2:SetCode(EFFECT_EXTRA_ATTACK)
-	e2:SetRange(LOCATION_MZONE)
-	e2:SetCondition(s.bpcon)
-	e2:SetValue(2)
-	c:RegisterEffect(e2)
 
 	--②：双方回合1次，以自己墓地·除外1只「忘泉」怪兽为对象，回卡组并令己方海龙族攻守上升其等级×300
 	local e3=Effect.CreateEffect(c)

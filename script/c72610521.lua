@@ -1,7 +1,7 @@
 --millsage
 local s,id,o=GetID()
 function s.initial_effect(c)
-	aux.AddCodeList(c,72610521,72610500,72610515)
+	aux.AddCodeList(c,72610521,72610515)
 	--ritual summon
 	aux.AddRitualProcGreater(c,s.ritualfilter,LOCATION_HAND+LOCATION_GRAVE,s.gravefilter)
 	--return to hand
@@ -23,7 +23,7 @@ function s.gravefilter(c)
 	return c:IsType(TYPE_SPIRIT)
 end
 function s.gfilter(c)
-	return (c:IsCode(72610500) or c:IsCode(72610515)) and c:IsFaceup() and c:IsAbleToGrave()
+	return (c:IsType(TYPE_SPIRIT) or c:IsCode(72610515)) and c:IsFaceup() and c:IsAbleToGrave()
 end
 function s.gtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_REMOVED) and chkc:IsControler(tp) and s.gfilter(chkc) end

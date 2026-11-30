@@ -76,7 +76,7 @@ function s.matfilter(c,lc,sumtype,tp)
 end
 
 function s.chkfilter(c,lc,sumtype,tp)
-	return c:IsLinkSetCard(0xd89) or (c:GetOriginalSetCard()&0xd89~=0)
+	return c:IsLinkSetCard(0xd89) and (c:IsFaceupEx() or c:IsLinkRace(RACE_AQUA))
 end
 
 function s.lcheck(g,lc,sumtype,tp)

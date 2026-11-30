@@ -28,11 +28,12 @@ function s.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e1:SetProperty(EFFECT_FLAG_DELAY)
 	e1:SetCode(EVENT_SPSUMMON_SUCCESS)
+	e1:SetCountLimit(1,id) 
 	e1:SetCondition(s.thspcon)
 	e1:SetCost(s.cost)
 	e1:SetTarget(s.thsptg)
 	e1:SetOperation(s.thspop)
-	c:RegisterEffect(e1,false,REGISTER_FLAG_DETACH_XMAT)
+	c:RegisterEffect(e1)
 
 	-- ②：1回合1次，把这张卡1个超量素材取除，以场上1只怪兽为对象才能发动。那只怪兽的表示形式变更。
 	local e2=Effect.CreateEffect(c)
@@ -45,7 +46,7 @@ function s.initial_effect(c)
 	e2:SetCost(s.cost)
 	e2:SetTarget(s.postg)
 	e2:SetOperation(s.posop)
-	c:RegisterEffect(e2,false,REGISTER_FLAG_DETACH_XMAT)
+	c:RegisterEffect(e2)
 end
 
 -- ==================== 超量召唤前置与后置自肃 ====================

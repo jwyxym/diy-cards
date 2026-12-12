@@ -16,11 +16,11 @@ function s.initial_effect(c)
     e1:SetTarget(s.sptg1)
     e1:SetOperation(s.spop1)
     c:RegisterEffect(e1)
-    
+
     --②：召唤·特殊召唤成功时，检索1星姬装战线怪兽，然后回手1只怪兽
     local e2=Effect.CreateEffect(c)
     e2:SetDescription(aux.Stringid(id,1))
-    e2:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND+CATEGORY_TOHAND)
+    e2:SetCategory(CATEGORY_SEARCH+CATEGORY_TOHAND)
     e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
     e2:SetCode(EVENT_SUMMON_SUCCESS)
     e2:SetProperty(EFFECT_FLAG_DELAY)
@@ -55,16 +55,8 @@ end
 --①效果处理
 function s.spop1(e,tp,eg,ep,ev,re,r,rp)
     local c=e:GetHandler()
-    local tc=Duel.GetFirstTarget()
-    if tc:IsRelateToEffect(e) then
-        Duel.Destroy(tc,REASON_EFFECT)
-    end
-    if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-    if c:IsRelateToEffect(e) then
-        Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
-    end
-    
-    --自肃：直到回合结束时自己不是机械族·地属性怪兽不能特殊召唤
+
+    --自肃：这个效果发动后，直到回合结束时自己不是机械族·地属性怪兽不能特殊召唤
     local e1=Effect.CreateEffect(c)
     e1:SetType(EFFECT_TYPE_FIELD)
     e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
@@ -73,6 +65,16 @@ function s.spop1(e,tp,eg,ep,ev,re,r,rp)
     e1:SetTarget(s.splimit)
     e1:SetReset(RESET_PHASE+PHASE_END)
     Duel.RegisterEffect(e1,tp)
+
+    --破坏不处理则不能特召
+    local tc=Duel.GetFirstTarget()
+    if not tc or not tc:IsRelateToEffect(e) then return end
+    if Duel.Destroy(tc,REASON_EFFECT)==0 then return end
+
+    --破坏成功后特召自己
+    if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+    if not c:IsRelateToEffect(e) then return end
+    Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 
 --②效果目标
@@ -96,7 +98,7 @@ function s.thop(e,tp,eg,ep,ev,re,r,rp)
     if #g==0 then return end
     Duel.SendtoHand(g,nil,REASON_EFFECT)
     Duel.ConfirmCards(1-tp,g)
-    
+
     --那之后，自己场上1只怪兽回到手卡（必发）
     local sg=Duel.GetMatchingGroup(Card.IsAbleToHand,tp,LOCATION_MZONE,0,nil)
     if #sg>0 then

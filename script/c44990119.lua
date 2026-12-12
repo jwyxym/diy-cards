@@ -31,7 +31,8 @@ function s.initial_effect(c)
 	c:RegisterEffect(e2)
 
 	-- ③ 表侧表示从场上离开时特召伊瑟拉超量怪兽并叠放自身
-	local events = {EVENT_TO_GRAVE, EVENT_REMOVE, EVENT_TO_HAND, EVENT_TO_DECK}
+	-- 移除 EVENT_TO_DECK：返回卡组时无法作为超量素材
+	local events = {EVENT_TO_GRAVE, EVENT_REMOVE, EVENT_TO_HAND}
 	for _, event in ipairs(events) do
 		local e3=Effect.CreateEffect(c)
 		e3:SetDescription(aux.Stringid(id,1))
@@ -72,8 +73,6 @@ function s.operation1(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	end
-
-	-- 发动后自肃：直到回合结束时自己不是风属性怪兽不能特殊召唤
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
@@ -122,14 +121,11 @@ function s.operation3(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if not c:IsRelateToEffect(e) then return end
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.SelectMatchingCard(tp,s.xyzfilter,tp,LOCATION_EXTRA,0,1,1,nil,e,tp)
 	if #g==0 then return end
 	local xyz=g:GetFirst()
-
 	if Duel.SpecialSummon(xyz,0,tp,tp,false,false,POS_FACEUP)~=0 then
-		-- 把这张卡作为超量素材叠放
 		Duel.Overlay(xyz,Group.FromCards(c))
 	end
 end

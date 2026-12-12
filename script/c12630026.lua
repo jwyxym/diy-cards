@@ -1,18 +1,15 @@
 --姬装战线·MSC
 --字段：姬装战线（0xFA1）
-
 local s,id,o=GetID()
 local SET_JI_ZHUANG=0xFA1
 
 function s.initial_effect(c)
-    --同调召唤：地属性调整+调整以外的地属性怪兽1只以上
     aux.AddSynchroProcedure(c,
         aux.FilterBoolFunction(Card.IsAttribute,ATTRIBUTE_EARTH),
         aux.NonTuner(Card.IsAttribute,ATTRIBUTE_EARTH),
         1, 99)
     c:EnableReviveLimit()
-    
-    --①：这张卡同调召唤的场合，或者对方把怪兽特殊召唤的场合，以对方场上1张卡为对象才能发动。那张卡破坏。
+
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
     e1:SetCategory(CATEGORY_DESTROY)
@@ -24,7 +21,7 @@ function s.initial_effect(c)
     e1:SetTarget(s.destg)
     e1:SetOperation(s.desop)
     c:RegisterEffect(e1)
-    
+
     local e1b=Effect.CreateEffect(c)
     e1b:SetDescription(aux.Stringid(id,0))
     e1b:SetCategory(CATEGORY_DESTROY)
@@ -37,8 +34,7 @@ function s.initial_effect(c)
     e1b:SetTarget(s.destg)
     e1b:SetOperation(s.desop)
     c:RegisterEffect(e1b)
-    
-    --②：自己场上的「姬装战线」怪兽不会成为对方的效果的对象。
+
     local e2=Effect.CreateEffect(c)
     e2:SetType(EFFECT_TYPE_FIELD)
     e2:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
@@ -47,8 +43,7 @@ function s.initial_effect(c)
     e2:SetTarget(s.tgfilter)
     e2:SetValue(s.tgval)
     c:RegisterEffect(e2)
-    
-    --③：这张卡在墓地存在的场合，以自己场上1张里侧表示的卡为对象才能发动。那张卡破坏，这张卡特殊召唤。
+
     local e3=Effect.CreateEffect(c)
     e3:SetDescription(aux.Stringid(id,1))
     e3:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON)
@@ -115,37 +110,18 @@ function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-    local c,tc=e:GetHandler(),Duel.GetFirstTarget()
-    
-    --前置条件检查
-    if not (tc and tc:IsRelateToEffect(e)) then return end
-    if not (c and c:IsRelateToEffect(e)) then return end
+    local c=e:GetHandler()
+    local tc=Duel.GetFirstTarget()
+
+    if not tc or not tc:IsRelateToEffect(e) then return end
+    if Duel.Destroy(tc,REASON_EFFECT)==0 then return end
+
+    if not c:IsRelateToEffect(e) then return end
     if not c:IsCanBeSpecialSummoned(e,0,tp,false,false) then return end
     if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-    
-    --破坏对象卡，并检查是否实际破坏成功
-    local des=false
-    if tc:IsDestructable(e,REASON_EFFECT) then
-        des=Duel.Destroy(tc,REASON_EFFECT)>0
-    end
-    
-    --破坏失败则不处理特殊召唤
-    if not des then return end
-    
-    --特殊召唤这张卡
-    if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)==0 then return end
-    
-    --自肃：直到回合结束时自己不是机械族·地属性怪兽不能特殊召唤
-    local e1=Effect.CreateEffect(c)
-    e1:SetType(EFFECT_TYPE_FIELD)
-    e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
-    e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
-    e1:SetTargetRange(1,0)
-    e1:SetTarget(s.splimit)
-    e1:SetReset(RESET_PHASE+PHASE_END)
-    Duel.RegisterEffect(e1,tp)
+    Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)
 end
 
-function s.splimit(e,c)
+function s.splimit(e,c,sump,sumtype,sumpos,targetp,se)
     return not (c:IsRace(RACE_MACHINE) and c:IsAttribute(ATTRIBUTE_EARTH))
 end

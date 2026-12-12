@@ -8,7 +8,7 @@ function cm.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e1:SetCode(EFFECT_SPSUMMON_CONDITION)
-	e1:SetValue(cm.splimit)
+	e1:SetValue(cm.ssplimit)
 	c:RegisterEffect(e1)
 	--Effect 1
 	local e13=Effect.CreateEffect(c)
@@ -38,22 +38,27 @@ function cm.initial_effect(c)
 	ea:SetValue(1)
 	c:RegisterEffect(ea)
 	--Effect 3 
-	local e2=Effect.CreateEffect(c)
-	e2:SetDescription(aux.Stringid(m,2))
-	e2:SetCategory(CATEGORY_TOEXTRA+CATEGORY_CONTROL)
-	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
-    e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
-	e2:SetRange(LOCATION_MZONE)
-	e2:SetCode(EVENT_PHASE+PHASE_STANDBY)
-	e2:SetCountLimit(1)
-	e2:SetTarget(cm.rettg)
-	e2:SetOperation(cm.retop)
-	c:RegisterEffect(e2)
+    
+    local e3=Effect.CreateEffect(c)
+    e3:SetDescription(aux.Stringid(m,2))
+	e3:SetCategory(CATEGORY_CONTROL+CATEGORY_TOEXTRA)
+	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
+	e3:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_CARD_TARGET)
+	e3:SetCode(EVENT_REMOVE)
+    e3:SetCountLimit(1,m)
+    e3:SetCost(cm.retcost)
+	e3:SetTarget(cm.rettg)
+	e3:SetOperation(cm.retop)
+	c:RegisterEffect(e3)
 	--Effect 4 
 	--Effect 5 
+    Duel.AddCustomActivityCounter(m,ACTIVITY_SPSUMMON,cm.counterfilter)
+end
+function cm.counterfilter(c)
+	return c:IsSetCard(0xee2) and c:IsFaceup()
 end
 --spsummon condition
-function cm.splimit(e,se,sp,st)
+function cm.ssplimit(e,se,sp,st)
 	return st==SUMMON_TYPE_SPECIAL+SUMMON_VALUE_SELF or se:GetHandler():IsCode(77000513)
 end
 --Effect 1
@@ -81,6 +86,20 @@ function cm.indtg(e,c)
 	return c:IsSetCard(0xee2) and c:IsFaceup() 
 end
 --Effect 3 
+function cm.retcost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetCustomActivityCount(m,tp,ACTIVITY_SPSUMMON)==0 end
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
+	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e1:SetReset(RESET_PHASE+PHASE_END)
+	e1:SetTargetRange(1,0)
+	e1:SetTarget(cm.splimit)
+	Duel.RegisterEffect(e1,tp)
+end
+function cm.splimit(e,c)
+	return not c:IsSetCard(0xee2)
+end
 function cm.filter(c)
 	return c:IsControlerCanBeChanged()
 end
@@ -94,25 +113,15 @@ function cm.rettg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 function cm.retop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if not e:GetHandler():IsRelateToEffect(e) or e:GetHandler():IsFacedown() then return end
-	if Duel.SendtoDeck(e:GetHandler(),nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0 and c:IsLocation(LOCATION_EXTRA) then
-    	local tc=Duel.GetFirstTarget()
-		local tct=1
-		if Duel.GetTurnPlayer()~=tp then tct=2
-    	elseif Duel.GetCurrentPhase()==PHASE_END then tct=3 end
-		if tc:IsRelateToEffect(e) then
-			Duel.GetControl(tc,tp,PHASE_END,tct)
-		end
---		if Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_GRAVE,LOCATION_GRAVE,1,nil) 
---			and Duel.SelectYesNo(tp,aux.Stringid(m,1)) then
---			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
---			local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(Card.IsAbleToRemove),tp,LOCATION_GRAVE,LOCATION_GRAVE,1,2,nil)
---			if g:GetCount()>0 then
---				Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
---			end
---		end
-
-
+	if c:IsRelateToEffect(e) then
+		Duel.SendtoDeck(c,nil,2,REASON_EFFECT)
+    end
+    local tc=Duel.GetFirstTarget()
+	local tct=1
+	if Duel.GetTurnPlayer()~=tp then tct=2
+    elseif Duel.GetCurrentPhase()==PHASE_END then tct=3 end
+	if tc:IsRelateToEffect(e) then
+		Duel.GetControl(tc,tp,PHASE_END,tct)
 	end
 end
 --Effect 4 

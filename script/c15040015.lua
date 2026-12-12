@@ -1,68 +1,95 @@
--- 速攻魔法
+-- 重演的二月二日
 -- ID: 15040015
--- 字段：羽丘 (0xb13)
+-- 永续魔法卡
+-- 「无休止的噩梦」(15040030)
 local s,id=GetID()
 function s.initial_effect(c)
-    -- 卡的发动（1回合只能发动1张）
+    -- 声明卡名记述关系
+    aux.AddCodeList(c, 15040030)
+
+    -- ① 作为这张卡发动时的效果处理，可以从卡组·墓地把1只天使族以外的记述怪兽加入手卡。
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
-    e1:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON)
+    e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
     e1:SetType(EFFECT_TYPE_ACTIVATE)
     e1:SetCode(EVENT_FREE_CHAIN)
-    e1:SetProperty(EFFECT_FLAG_CARD_TARGET)
-    e1:SetHintTiming(0,TIMINGS_CHECK_MONSTER+TIMING_MAIN_END)
-    e1:SetCountLimit(1,id+EFFECT_COUNT_CODE_OATH)
-    e1:SetTarget(s.target)
-    e1:SetOperation(s.activate)
+    e1:SetCountLimit(1,id+EFFECT_COUNT_CODE_OATH) -- 1回合只能发动1张
+    e1:SetTarget(s.thtg)
+    e1:SetOperation(s.thop)
     c:RegisterEffect(e1)
+
+    -- ② 自己场上的记述「无休止的噩梦」的天使族怪兽不会成为对方的效果对象。
+    local e2=Effect.CreateEffect(c)
+    e2:SetType(EFFECT_TYPE_FIELD)
+    e2:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
+    e2:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
+    e2:SetRange(LOCATION_SZONE)
+    e2:SetTargetRange(LOCATION_MZONE, 0)
+    e2:SetTarget(s.tgfilter)
+    e2:SetValue(aux.tgoval) -- 只免疫对方的效果对象
+    c:RegisterEffect(e2)
+
+    -- ③ 修改：对方结束阶段发动。自己墓地·除外状态的记述怪兽回到卡组，这张卡回到手卡。
+    local e3=Effect.CreateEffect(c)
+    e3:SetDescription(aux.Stringid(id,1))
+    e3:SetCategory(CATEGORY_TODECK+CATEGORY_TOHAND)
+    e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F) -- 强制发动
+    e3:SetCode(EVENT_PHASE+PHASE_END)
+    e3:SetRange(LOCATION_SZONE)
+    e3:SetCondition(s.retcon)
+    e3:SetOperation(s.retop)
+    c:RegisterEffect(e3)
 end
 
--- 目标：以自己场上1只怪兽为对象
-function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
-    if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and chkc:IsAbleToDeck() end
-    if chk==0 then
-        -- 检查场上是否有可返回卡组的怪兽，且卡组/手卡存在属性不同的「羽丘」怪兽
-        local g=Duel.GetMatchingGroup(s.tdfilter,tp,LOCATION_MZONE,0,nil)
-        return #g>0 and g:IsExists(s.spcheck,1,nil,e,tp)
-    end
-    Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)
-    local g=Duel.SelectTarget(tp,s.tdfilter,tp,LOCATION_MZONE,0,1,1,nil)
-    Duel.SetOperationInfo(0,CATEGORY_TODECK,g,1,0,0)
-    Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND+LOCATION_DECK)
+-- ① 检索对象：记述「无休止的噩梦」且非天使族的怪兽
+function s.thfilter(c)
+    return aux.IsCodeListed(c, 15040030) and c:IsType(TYPE_MONSTER) 
+        and not c:IsRace(RACE_FAIRY) and c:IsAbleToHand()
 end
-
--- 可返回卡组的怪兽过滤
-function s.tdfilter(c)
-    return c:IsAbleToDeck()
+function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
+    if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil) end
+    Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_GRAVE)
 end
-
--- 检查是否存在属性不同的「羽丘」怪兽可特殊召唤
-function s.spcheck(c,e,tp)
-    local attr=c:GetAttribute()
-    return Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_HAND+LOCATION_DECK,0,1,nil,e,tp,attr)
-end
--- 特殊召唤对象：「羽丘」怪兽且属性与返回的怪兽不同
-function s.spfilter(c,e,tp,attr)
-    return c:IsSetCard(0xb13) and c:IsAttribute(attr~=ATTRIBUTE_ALL and ~attr or 0)
-        and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-end
-
--- 操作
-function s.activate(e,tp,eg,ep,ev,re,r,rp)
-    local tc=Duel.GetFirstTarget()
-    if not tc:IsRelateToEffect(e) then return end
-    local attr=tc:GetAttribute()
-    if Duel.SendtoDeck(tc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0 then
-        if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-        local g=Duel.SelectMatchingCard(tp,s.spfilter2,tp,LOCATION_HAND+LOCATION_DECK,0,1,1,nil,e,tp,attr)
+function s.thop(e,tp,eg,ep,ev,re,r,rp)
+    if not Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil) then return end
+    -- 因为是“可以”，询问玩家是否检索
+    if Duel.SelectYesNo(tp, aux.Stringid(id, 2)) then
+        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+        local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil)
         if #g>0 then
-            Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+            Duel.SendtoHand(g,nil,REASON_EFFECT)
+            Duel.ConfirmCards(1-tp,g)
         end
     end
 end
--- 操作中用到的过滤（属性不同）
-function s.spfilter2(c,e,tp,attr)
-    return c:IsSetCard(0xb13) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-        and not c:IsAttribute(attr)
+
+-- ② 对象抗性过滤：自己场上的记述「无休止的噩梦」的天使族怪兽
+function s.tgfilter(e,c)
+    return c:IsFaceup() and c:IsRace(RACE_FAIRY) and aux.IsCodeListed(c, 15040030)
+end
+
+-- ③ 条件：对方的结束阶段
+function s.retcon(e,tp,eg,ep,ev,re,r,rp)
+    return Duel.GetTurnPlayer()~=tp
+end
+
+-- ③ 待洗回卡组的怪兽过滤
+function s.tdfilter(c)
+    return aux.IsCodeListed(c, 15040030) and c:IsType(TYPE_MONSTER)
+end
+
+-- ③ 操作：洗回卡组，然后自身回到手卡
+function s.retop(e,tp,eg,ep,ev,re,r,rp)
+    local c=e:GetHandler()
+    
+    -- 处理墓地·除外的记述怪兽回到卡组
+    local g=Duel.GetMatchingGroup(s.tdfilter, tp, LOCATION_GRAVE+LOCATION_REMOVED, 0, nil)
+    if #g>0 then
+        Duel.SendtoDeck(g, nil, SEQ_DECKSHUFFLE, REASON_EFFECT)
+    end
+    
+    -- 处理这张卡回到手卡
+    if c:IsRelateToEffect(e) then
+        Duel.SendtoHand(c,nil,REASON_EFFECT)
+    end
 end

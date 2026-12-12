@@ -78,26 +78,24 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
 		if g:GetCount()>0 and Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)~=0 then
         	local sg=Duel.GetMatchingGroup(s.sprfilter,tp,LOCATION_EXTRA,0,nil)            
-        	if sg:GetCount()>0 then
+        	if sg:GetCount()>0 and Duel.GetFlagEffect(tp,31280011)==0 then
             	Duel.BreakEffect()                
-            	for sc in aux.Next(sg) do
-                	if Duel.GetFlagEffect(tp,31280011)<=0 then           
-                		local e0=Effect.CreateEffect(c)
-						e0:SetDescription(aux.Stringid(id,1))
-						e0:SetType(EFFECT_TYPE_FIELD)
-						e0:SetCode(EFFECT_SPSUMMON_PROC)
-						e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
-						e0:SetRange(LOCATION_EXTRA)
-						e0:SetCondition(s.SynMixCondition(aux.Tuner(aux.FilterBoolFunction(Card.IsSetCard,0x9ca0)),nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x9ca0),1,1,nil))
-						e0:SetTarget(s.SynMixTarget(aux.Tuner(aux.FilterBoolFunction(Card.IsSetCard,0x9ca0)),nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x9ca0),1,1,nil))
-						e0:SetOperation(s.SynMixOperation(aux.Tuner(aux.FilterBoolFunction(Card.IsSetCard,0x9ca0)),nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x9ca0),1,1,nil))
-						e0:SetValue(SUMMON_TYPE_SYNCHRO)
-                        e0:SetReset(RESET_PHASE+PHASE_END)
-						sc:RegisterEffect(e0)                        
-                    end          
-            	end                
-        	end
-            Duel.RegisterFlagEffect(tp,31280011,RESET_PHASE+PHASE_END,0,1)
+            	for sc in aux.Next(sg) do                	  
+                	local e0=Effect.CreateEffect(c)
+					e0:SetDescription(aux.Stringid(id,1))
+					e0:SetType(EFFECT_TYPE_FIELD)
+					e0:SetCode(EFFECT_SPSUMMON_PROC)
+					e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+					e0:SetRange(LOCATION_EXTRA)
+					e0:SetCondition(s.SynMixCondition(aux.Tuner(aux.FilterBoolFunction(Card.IsSetCard,0x9ca0)),nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x9ca0),1,1,nil))
+					e0:SetTarget(s.SynMixTarget(aux.Tuner(aux.FilterBoolFunction(Card.IsSetCard,0x9ca0)),nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x9ca0),1,1,nil))
+					e0:SetOperation(s.SynMixOperation(aux.Tuner(aux.FilterBoolFunction(Card.IsSetCard,0x9ca0)),nil,nil,aux.FilterBoolFunction(Card.IsSetCard,0x9ca0),1,1,nil))
+					e0:SetValue(SUMMON_TYPE_SYNCHRO)
+                    e0:SetReset(RESET_PHASE+PHASE_END)
+					sc:RegisterEffect(e0)                                                      
+            	end
+                Duel.RegisterFlagEffect(tp,31280011,RESET_PHASE+PHASE_END,0,1)                
+        	end            
         end
         local tg=Duel.GetMatchingGroup(aux.NecroValleyFilter(s.tdfilter),tp,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
         if Duel.GetFlagEffect(tp,id)>=4 and tg:CheckSubGroup(s.fselect,4,4,e,tp)
@@ -270,7 +268,7 @@ function s.SynMixCondition(f1,f2,f3,f4,minct,maxct,gc)
 				if smat~=nil then mg:AddCard(smat) end
 				local res=mg:IsExists(s.SynMixFilter1,1,nil,f1,f2,f3,f4,minc,maxc,c,mg,smat,gc,mgchk,goalchk)
 				Duel.ResetFlagEffect(tp,8173184+1)
-				return res and Duel.GetFlagEffect(tp,id+o)<Duel.GetFlagEffect(tp,31280011)
+				return res and Duel.GetFlagEffect(tp,id+o)==0
 			end
 end
 function s.SynMixTarget(f1,f2,f3,f4,minct,maxct,gc)

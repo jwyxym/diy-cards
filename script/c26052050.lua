@@ -17,7 +17,7 @@ function s.initial_effect(c)
     e1:SetType(EFFECT_TYPE_QUICK_O)
     e1:SetCode(EVENT_FREE_CHAIN)
     e1:SetRange(LOCATION_HAND)
-    e1:SetCountLimit(2,id)  -- 根据新文本，改为1回合2次
+    e1:SetCountLimit(2,id)  -- 【修复】卡名一回合最多2次
     e1:SetCondition(s.cond1)
     e1:SetCost(s.cost1)
     e1:SetTarget(s.tg1)
@@ -81,19 +81,23 @@ function s.tg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
     Duel.SetOperationInfo(0,CATEGORY_DESTROY,nil,2,0,LOCATION_ONFIELD)
 end
+
 function s.op2(e,tp,eg,ep,ev,re,r,rp)
     local tc=Duel.GetFirstTarget()
+    -- 【修复】如果对象不在场上，或者回手失败（例如被破坏），直接中断，不炸卡
     if tc and tc:IsRelateToEffect(e) then
-        Duel.SendtoHand(tc,nil,REASON_EFFECT)
-    end
-    -- 之后，选场上2张卡破坏
-    if Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,nil) then
-        Duel.BreakEffect()
-        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
-        local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,2,nil)
-        if g:GetCount()>0 then
-            Duel.HintSelection(g)
-            Duel.Destroy(g,REASON_EFFECT)
+        if Duel.SendtoHand(tc,nil,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_HAND) then
+            Duel.ConfirmCards(1-tp,tc)
+            
+            -- 【修复】回手成功后，检查场上是否至少有2张卡
+            if Duel.GetFieldGroupCount(tp,LOCATION_ONFIELD,LOCATION_ONFIELD) >= 2 then
+                Duel.BreakEffect()
+                Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
+                local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,2,2,nil)
+                if #g==2 then
+                    Duel.Destroy(g,REASON_EFFECT)
+                end
+            end
         end
     end
 end

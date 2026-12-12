@@ -36,7 +36,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e3)
 end
 function s.splimit(e,c)
-	return not c:IsSetCard(0x3f09)
+	return not c:IsSetCard(0xf09)
 end
 function s.rmfilter(c)
 	return c:IsFaceup() and c:IsSetCard(0xf09) and c:IsAbleToRemove()

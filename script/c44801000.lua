@@ -1,9 +1,13 @@
 -- 沉睡百年的黑龙 费洛勒
--- ID: 15040062
+-- ID: 44801000
 -- 融合 / 暗属性 / 龙族
+-- 「黑龙的本源」：44801010
 local s,id=GetID()
 function s.initial_effect(c)
     c:EnableReviveLimit()
+
+    -- 增加「黑龙的本源」的卡名记述
+    aux.AddCodeList(c, 44801010)
 
     -- 融合素材：龙族·暗属性怪兽×3
     aux.AddFusionProcFunRep(c, s.matfilter, 3, true)
@@ -11,7 +15,7 @@ function s.initial_effect(c)
     -- 对这张卡1回合只能有1次特殊召唤
     c:SetSPSummonOnce(id)
 
-    -- ① 融合召唤的场合，直到下个自己回合的结束时，自己场上的里侧守备表示怪兽不受对方的魔法·陷阱卡效果影响。
+    -- ① 修改：用有「黑龙的本源」记述的卡的效果融合召唤的场合才能发动。
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
     e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -33,7 +37,7 @@ function s.initial_effect(c)
     e2:SetOperation(s.posop)
     c:RegisterEffect(e2)
 
-    -- ③ 对方在场上把卡的效果发动时，把里侧表示的这张卡变成表侧守备表示才能发动。那个发动无效。这个效果把怪兽的效果无效的场合，可以再把那只怪兽变成里侧守备表示。
+    -- ③ 对方在场上把卡的效果发动时，把里侧表示的这张卡变成表侧守备表示才能发动。那个发动无效。
     local e3=Effect.CreateEffect(c)
     e3:SetDescription(aux.Stringid(id,2))
     e3:SetCategory(CATEGORY_NEGATE+CATEGORY_POSITION)
@@ -54,10 +58,16 @@ function s.matfilter(c)
     return c:IsRace(RACE_DRAGON) and c:IsAttribute(ATTRIBUTE_DARK)
 end
 
--- ① 条件与操作
+-- ① 条件：用有「黑龙的本源」记述的卡的效果融合召唤
 function s.immcon(e,tp,eg,ep,ev,re,r,rp)
-    return e:GetHandler():IsSummonType(SUMMON_TYPE_FUSION)
+    local c = e:GetHandler()
+    if not c:IsSummonType(SUMMON_TYPE_FUSION) then return false end
+    if not re then return false end
+    local rc = re:GetHandler()
+    return rc and aux.IsCodeListed(rc, 44801010)
 end
+
+-- ① 操作：赋予抗性，之后可以选择将这张卡变成里侧守备表示
 function s.immop(e,tp,eg,ep,ev,re,r,rp)
     local c=e:GetHandler()
     local e1=Effect.CreateEffect(c)
@@ -70,6 +80,14 @@ function s.immop(e,tp,eg,ep,ev,re,r,rp)
     local ct = Duel.GetTurnPlayer() == tp and 3 or 2
     e1:SetReset(RESET_PHASE+PHASE_END, ct)
     Duel.RegisterEffect(e1,tp)
+
+    -- 那之后，可以把这张卡变成里侧守备表示
+    if c:IsRelateToEffect(e) and c:IsFaceup() and c:IsCanTurnSet() then
+        if Duel.SelectYesNo(tp, aux.Stringid(id, 3)) then
+            Duel.BreakEffect()
+            Duel.ChangePosition(c, POS_FACEDOWN_DEFENSE)
+        end
+    end
 end
 function s.immtg(e,c)
     return c:IsFacedown()
@@ -108,7 +126,6 @@ end
 function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)
     if chk==0 then return true end
     Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
-    -- 这里用的是正确的 IsCanTurnSet
     if re:IsActiveType(TYPE_MONSTER) and re:GetHandler():IsCanTurnSet() then
         Duel.SetOperationInfo(0,CATEGORY_POSITION,eg,1,0,0)
     end
@@ -119,9 +136,8 @@ function s.negop(e,tp,eg,ep,ev,re,r,rp)
     if Duel.NegateActivation(ev) then
         if re:IsActiveType(TYPE_MONSTER) then
             local rc=re:GetHandler()
-            -- 修复：将 rc:CanTurnSet() 改为 rc:IsCanTurnSet()
             if rc:IsRelateToChain(ev) and rc:IsFaceup() and rc:IsCanTurnSet() then
-                if Duel.SelectYesNo(tp, aux.Stringid(id,3)) then
+                if Duel.SelectYesNo(tp, aux.Stringid(id,4)) then
                     Duel.BreakEffect()
                     Duel.ChangePosition(rc, POS_FACEDOWN_DEFENSE)
                 end

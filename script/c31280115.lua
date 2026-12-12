@@ -41,10 +41,14 @@ function s.eftg(e,tp,eg,ep,ev,re,r,rp,chk)
 		{b2,aux.Stringid(id,3),2})
     e:SetLabel(op)
     if op==1 then
-    	e:SetCategory(CATEGORY_SPECIAL_SUMMON)
+		if e:IsCostChecked() then    	
+    		e:SetCategory(CATEGORY_SPECIAL_SUMMON)
+        end
     	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND+LOCATION_EXTRA)
     elseif op==2 then
-    	e:SetCategory(CATEGORY_ATKCHANGE)
+    	if e:IsCostChecked() then
+    		e:SetCategory(CATEGORY_ATKCHANGE)
+        end
     end
 end
 function s.desfilter(c,tp)

@@ -17,8 +17,10 @@ function s.initial_effect(c)
 	--赋予效果    
     local e2=Effect.CreateEffect(c)
     e2:SetDescription(aux.Stringid(id,0))
-	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+    e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH+CATEGORY_GRAVE_ACTION)
+	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
 	e2:SetCode(EVENT_SPSUMMON_SUCCESS)
+    e2:SetTarget(s.eftg)
 	e2:SetOperation(s.efop)
 	c:RegisterEffect(e2)
 	--同调召唤    
@@ -39,6 +41,9 @@ function s.racecon(e)
     if e:GetHandler():IsHasEffect(EFFECT_NECRO_VALLEY) then return false end
 	return true
 end
+function s.eftg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetFlagEffect(tp,id)==0 end
+end
 function s.efop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetFlagEffect(tp,id)>0 then return end    
 	Duel.Hint(HINT_CARD,0,id)
@@ -57,7 +62,7 @@ function s.thfilter(c)
 end
 function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsExistingMatchingCard(aux.NecroValleyFilter(s.thfilter),tp,LOCATION_DECK+LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil)
-    	and re:GetHandler():IsSetCard(0x9ca0) and Duel.GetFlagEffect(tp,31280010)<2
+    	and re:GetHandler():IsSetCard(0x9ca0) and Duel.GetTurnPlayer()==tp and Duel.GetFlagEffect(tp,31280010)<2
 end
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.SelectYesNo(tp,aux.Stringid(id,2)) then

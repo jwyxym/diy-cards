@@ -42,11 +42,15 @@ end
 function s.rfilter(c)
 	return c:IsFacedown() and c:IsReleasable(REASON_SPSUMMON)
 end
+function s.cfilter(c)
+	return c:IsStatus(STATUS_SUMMON_TURN) or c:IsStatus(STATUS_SPSUMMON_TURN)
+end
 function s.spcon(e,c)
 	if c==nil then return true end
 	local tp=c:GetControler()
 	local rg=Duel.GetMatchingGroup(s.rfilter,tp,0,LOCATION_ONFIELD,nil)
-	return rg:CheckSubGroup(aux.mzctcheck,2,2,tp)
+	return rg:CheckSubGroup(aux.mzctcheck,2,2,tp) 
+		and not Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil)
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk,c)
 	local rg=Duel.GetMatchingGroup(s.rfilter,tp,0,LOCATION_ONFIELD,nil)

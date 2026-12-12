@@ -68,6 +68,9 @@ end
 function s.cfilter(c)
 	return c:IsFaceup() and c:GetMutualLinkedGroupCount()>0
 end
+function s.rmfilter(c)
+	return aux.NegateAnyFilter(c) and c:IsAbleToRemove()
+end
 -- 效果1: 操作
 function s.spop1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -78,11 +81,11 @@ function s.spop1(e,tp,eg,ep,ev,re,r,rp)
 	if #sg>0 and Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)>0 then
 		-- 检查场上有互相连接状态的怪兽
 		local linkg=Duel.GetMatchingGroup(s.cfilter,tp,LOCATION_MZONE,0,nil)
-		if #linkg>0 and Duel.IsExistingMatchingCard(aux.NegateAnyFilter,tp,0,LOCATION_ONFIELD,1,nil):Filter(Card.IsAbleToRemove,nil) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then
+		if #linkg>0 and Duel.IsExistingMatchingCard(s.rmfilter,tp,0,LOCATION_ONFIELD,1,nil) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then
 			Duel.BreakEffect()
 			-- 选择对方场上1张卡无效并除外
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DISABLE)
-			local tg=Duel.SelectMatchingCard(tp,aux.NegateAnyFilter,tp,0,LOCATION_ONFIELD,1,1,nil):Filter(Card.IsAbleToRemove,nil)
+			local tg=Duel.SelectMatchingCard(tp,s.rmfilter,tp,0,LOCATION_ONFIELD,1,1,nil)
 			if #tg>0 then
 				local tc=tg:GetFirst()
 				 if tc:IsCanBeDisabledByEffect(e) then

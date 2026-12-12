@@ -1,8 +1,27 @@
 local s,id,o=GetID()
 function s.initial_effect(c)
-	aux.AddLinkProcedure(c,s.lfilter,2,2)
+	local proc=aux.AddLinkProcedure(c,s.lfilter,2,2)
 	c:EnableReviveLimit()
-	c:SetUniqueOnField(1,0,id)
+	-- 1回合只能从额外卡组连接召唤1次：在连接召唤手续的条件里检查
+	local oldcon=proc:GetCondition()
+	proc:SetCondition(function(e,lc,og,lmat,min,max)
+		if lc and Duel.GetFlagEffect(lc:GetControler(),id)>0 then return false end
+		return oldcon(e,lc,og,lmat,min,max)
+	end)
+	-- 只能从额外卡组以连接召唤方式特殊召唤
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
+	e0:SetValue(s.splimit)
+	c:RegisterEffect(e0)
+	-- 记录本回合已从额外卡组连接召唤
+	local e_reg=Effect.CreateEffect(c)
+	e_reg:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+	e_reg:SetCode(EVENT_SPSUMMON_SUCCESS)
+	e_reg:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+	e_reg:SetOperation(s.splimit_reg)
+	c:RegisterEffect(e_reg)
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetCode(EFFECT_EXTRA_LINK_MATERIAL)
@@ -34,6 +53,22 @@ function s.initial_effect(c)
 	e3:SetTarget(s.sptg)
 	e3:SetOperation(s.spop)
 	c:RegisterEffect(e3)
+end
+
+function s.splimit(e,se,sp,st)
+	-- 从额外卡组只能连接召唤；从其他区域可以被卡片效果特殊召唤
+	if e:GetHandler():IsLocation(LOCATION_EXTRA) then
+		return bit.band(st,SUMMON_TYPE_LINK)==SUMMON_TYPE_LINK
+	end
+	return true
+end
+
+function s.splimit_reg(e,tp,eg,ep,ev,re,r,rp)
+	-- 只有连接召唤才消耗“1回合1次”
+	local c=e:GetHandler()
+	if c:IsSummonType(SUMMON_TYPE_LINK) then
+		Duel.RegisterFlagEffect(tp,id,RESET_PHASE+PHASE_END,0,1)
+	end
 end
 
 function s.lfilter(c)

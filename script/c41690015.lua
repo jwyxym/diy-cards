@@ -17,7 +17,7 @@ function s.initial_effect(c)
 	--② 这张卡向其他怪兽区域移动的场合，从卡组将1张「命契之丝」魔法·陷阱卡加入手卡
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
-	e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH+CATEGORY_SPECIAL_SUMMON)
+	e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_MOVE)
 	e2:SetRange(LOCATION_MZONE)
@@ -40,26 +40,6 @@ function s.initial_effect(c)
 end
 function s.count(tp)
 	Duel.RegisterFlagEffect(tp,41699990,RESET_PHASE+PHASE_END,0,1)
-end
-function s.islinked(tc)
-	local seq=tc:GetSequence()
-	local cp=tc:GetControler()
-	if seq>4 then return false end
-	local g=Duel.GetMatchingGroup(Card.IsType,cp,LOCATION_MZONE,LOCATION_MZONE,nil,TYPE_LINK)
-	local lc=g:GetFirst()
-	while lc do
-		if lc:IsFaceup() and bit.band(lc:GetLinkedZone(cp),bit.lshift(1,seq))~=0 then return true end
-		lc=g:GetNext()
-	end
-	return false
-end
-function s.linkagain(tp)
-	if not Duel.IsExistingMatchingCard(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,1,nil,nil) then return end
-	if not Duel.SelectYesNo(tp,aux.Stringid(id,3)) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.GetMatchingGroup(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,nil,nil)
-	local sc=g:Select(tp,1,1,nil):GetFirst()
-	if sc then Duel.LinkSummon(tp,sc,nil) end
 end
 --①
 function s.rlfilter(c)
@@ -108,7 +88,6 @@ function s.addtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
 function s.addop(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
 	local g=Duel.SelectMatchingCard(tp,s.addfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then
@@ -116,7 +95,6 @@ function s.addop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.ConfirmCards(1-tp,g)
 	end
 	s.count(tp)
-	if s.islinked(c) then s.linkagain(tp) end
 end
 --③
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)

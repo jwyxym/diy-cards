@@ -19,7 +19,8 @@ function s.initial_effect(c)
 	-- ② 双方回合自由时点：二速炸卡/无效
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1)) 
-	e2:SetCategory(CATEGORY_DISABLE+CATEGORY_DESTROY+CATEGORY_TOHAND+CATEGORY_SEARCH)
+	-- 规避灰流丽
+	e2:SetCategory(CATEGORY_DISABLE+CATEGORY_DESTROY)
 	e2:SetType(EFFECT_TYPE_QUICK_O)
 	e2:SetCode(EVENT_FREE_CHAIN)
 	e2:SetRange(LOCATION_MZONE)
@@ -95,20 +96,34 @@ function s.revivefilter(c)
 	return c:IsRace(RACE_ILLUSION) and c:IsAbleToHand()
 end
 
--- 破坏分支：只要是能破坏的卡就行，不管有没有效果、有没有被无效
 function s.destfilter(c)
 	return c:IsDestructable()
 end
 
--- 无效化分支：必须是有效果的卡，且当前没有被无效化
+-- ★ 核心修复：绝对不让白板和已被无效的卡出现在无效分支里
 function s.disablefilter(c)
 	if c:IsFacedown() then return false end
+	
+	-- 1. 怪物判定
 	if c:IsType(TYPE_MONSTER) then
+		-- 必须有原本效果（防止二重怪兽变白板、或者本身是通常怪兽）
 		local has_effect = c:IsType(TYPE_EFFECT) or (c:IsType(TYPE_NORMAL) and c:GetOriginalType()&TYPE_EFFECT~=0)
-		return has_effect and not c:IsDisabled()
-	elseif c:IsType(TYPE_SPELL+TYPE_TRAP) then
-		return c:IsFaceup() and not c:IsDisabled()
+		if not has_effect then return false end
+		
+		-- 已经无效的不能再选
+		if c:IsDisabled() then return false end
+		-- 防止底层状态没刷新，强制查一下被无效状态
+		if c:IsHasEffect(EFFECT_DISABLE) or c:IsHasEffect(EFFECT_DISABLE_EFFECT) then return false end
+		
+		return true
 	end
+	
+	-- 2. 魔法陷阱判定
+	if c:IsType(TYPE_SPELL+TYPE_TRAP) then
+		return c:IsFaceup() and not c:IsDisabled() 
+			and not c:IsHasEffect(EFFECT_DISABLE_EFFECT)
+	end
+	
 	return false
 end
 
@@ -163,6 +178,9 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e2)
+		
+		-- ★ 核心修复：强制底层立刻刷新状态
+		Duel.AdjustInstantly(tc)
 		
 		if tc:GetControler()==tp then s.recycle(e,tp) end
 	end

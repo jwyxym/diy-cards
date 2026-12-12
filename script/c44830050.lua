@@ -87,29 +87,14 @@ function s.op1(e,tp,eg,ep,ev,re,r,rp)
 end
 
 --②
-function s.costfilter3(c,e,tp)
-	if c:IsLocation(LOCATION_GRAVE) then
-		return c:IsAbleToRemoveAsCost() and c:IsHasEffect(SHI,tp)
-	end
-	return c:IsAbleToRemoveAsCost()
-end
 function s.cost3(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then
 		return c:IsAbleToRemoveAsCost()
-			and Duel.IsExistingMatchingCard(s.costfilter3,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,nil,e,tp)
+			and Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,nil)
 	end
 	Duel.Remove(c,POS_FACEUP,REASON_COST)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
-	local g=Duel.SelectMatchingCard(tp,s.costfilter3,tp,LOCATION_HAND+LOCATION_GRAVE,0,1,1,nil,e,tp)
-	local tc=g:GetFirst()
-	local te=tc:IsHasEffect(SHI,tp)
-	if te then
-		te:UseCountLimit(tp)
-		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT+REASON_REPLACE)
-	else
-		Duel.Remove(tc,POS_FACEUP,REASON_COST)
-	end
+	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
 end
 function s.mfilter(c)
 	return c:IsSetCard(RENMIE) and c:IsType(TYPE_MONSTER) and c:IsCanBeFusionMaterial() and c:IsAbleToDeck()

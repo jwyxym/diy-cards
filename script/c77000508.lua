@@ -8,7 +8,7 @@ function cm.initial_effect(c)
 	e0:SetType(EFFECT_TYPE_SINGLE)
 	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
 	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
-	e0:SetValue(cm.splimit)
+	e0:SetValue(cm.ssplimit)
 	c:RegisterEffect(e0)
 	--Effect 1
 	local e1=Effect.CreateEffect(c)
@@ -17,6 +17,7 @@ function cm.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_QUICK_O)
 	e1:SetCode(EVENT_CHAINING)
 	e1:SetRange(LOCATION_MZONE)
+    e1:SetCountLimit(1,m)
 	e1:SetCondition(cm.condition)
 	e1:SetTarget(cm.disrmtg)
 	e1:SetOperation(cm.disrmop)
@@ -35,20 +36,26 @@ function cm.initial_effect(c)
 	e3:SetCondition(cm.thcon)
 	e3:SetTarget(cm.thtg)
 	e3:SetOperation(cm.thop)
-	c:RegisterEffect(e3)
+--c:RegisterEffect(e3)
 	local e2=Effect.CreateEffect(c)
 	e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH+CATEGORY_GRAVE_ACTION+CATEGORY_TOEXTRA)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e2:SetProperty(EFFECT_FLAG_DELAY)
 	e2:SetCode(EVENT_REMOVE)
+    e2:SetCountLimit(1,m+1)
+    e2:SetCost(cm.thcost)
 	e2:SetTarget(cm.thtg)
 	e2:SetOperation(cm.thop)
 	c:RegisterEffect(e2)
 	--Effect 4 
 	--Effect 5 
+    Duel.AddCustomActivityCounter(m,ACTIVITY_SPSUMMON,cm.counterfilter)
+end
+function cm.counterfilter(c)
+	return c:IsSetCard(0xee2) and c:IsFaceup()
 end
 --spsummon condition
-function cm.splimit(e,se,sp,st)
+function cm.ssplimit(e,se,sp,st)
 	return st==SUMMON_TYPE_SPECIAL+SUMMON_VALUE_SELF or se:GetHandler():IsCode(77000513)
 end
 --Effect 1
@@ -57,18 +64,14 @@ function cm.condition(e,tp,eg,ep,ev,re,r,rp)
 end
 function cm.disrmtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	local b1=Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_MZONE,LOCATION_MZONE,1,c) and Duel.GetFlagEffect(tp,m)==0
-	local b2=Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>0 
-		and Duel.IsPlayerCanRemove(tp)
-		and Duel.GetFlagEffect(tp,m+1)==0
+	local b1=Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_MZONE,LOCATION_MZONE,1,c)
+	local b2=Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>0 and Duel.IsPlayerCanRemove(tp)	
 	if chk==0 then return b1 or b2 end
 end
 function cm.disrmop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	local b1=Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_MZONE,LOCATION_MZONE,1,c) and Duel.GetFlagEffect(tp,m)==0
-	local b2=Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>0 
-		and Duel.IsPlayerCanRemove(tp)
-		and Duel.GetFlagEffect(tp,m+1)==0
+	local b1=Duel.IsExistingMatchingCard(Card.IsAbleToRemove,tp,LOCATION_MZONE,LOCATION_MZONE,1,c)
+	local b2=Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>0 and Duel.IsPlayerCanRemove(tp)
 	local op=0
 	if b1 and b2 then op=Duel.SelectOption(tp,aux.Stringid(m,1),aux.Stringid(m,2))
 	elseif b1 then op=Duel.SelectOption(tp,aux.Stringid(m,1))
@@ -91,7 +94,6 @@ function cm.disrmop(e,tp,eg,ep,ev,re,r,rp)
 				e1:SetOperation(cm.retop)
 				Duel.RegisterEffect(e1,tp)
 			end
-			Duel.RegisterFlagEffect(tp,m,RESET_PHASE+PHASE_END,0,1)
 		end
 	else
 		local g=Duel.GetMatchingGroup(Card.IsAbleToRemove,tp,0,LOCATION_HAND,nil,tp,POS_FACEDOWN)
@@ -109,7 +111,6 @@ function cm.disrmop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCondition(cm.retcon)
 		e1:SetOperation(cm.retop1)
 		Duel.RegisterEffect(e1,tp)
-		Duel.RegisterFlagEffect(tp,m+1,RESET_PHASE+PHASE_END,0,1)
 	end
 end
 
@@ -135,6 +136,20 @@ end
 --Effect 3 
 function cm.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD)
+end
+function cm.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetCustomActivityCount(m,tp,ACTIVITY_SPSUMMON)==0 end
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
+	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e1:SetReset(RESET_PHASE+PHASE_END)
+	e1:SetTargetRange(1,0)
+	e1:SetTarget(cm.splimit)
+	Duel.RegisterEffect(e1,tp)
+end
+function cm.splimit(e,c)
+	return not c:IsSetCard(0xee2)
 end
 function cm.thfilter(c)
 	return c:IsSetCard(0xee2) and c:IsAttribute(ATTRIBUTE_DARK) and c:IsAbleToHand()

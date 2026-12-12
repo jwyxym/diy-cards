@@ -4,7 +4,7 @@ function s.initial_effect(c)
 	aux.AddCodeList(c,61000203)
 	--activate
 	local e1=Effect.CreateEffect(c)
-	e1:SetDescription(aux.Stringid(id,1))
+	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_RELEASE+CATEGORY_SPECIAL_SUMMON)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_CHAINING)
@@ -15,7 +15,7 @@ function s.initial_effect(c)
 	c:RegisterEffect(e1)
 	--解放不死族怪兽，破坏卡或特殊召唤衍生物
 	local e2=Effect.CreateEffect(c)
-	e2:SetDescription(aux.Stringid(id,2))
+	e2:SetDescription(aux.Stringid(id,1))
 	e2:SetCategory(CATEGORY_DESTROY+CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_ACTIVATE)
 	e2:SetCode(EVENT_FREE_CHAIN)
@@ -157,16 +157,16 @@ function s.tg2(e,tp,eg,ep,ev,re,r,rp,chk)
 	end
 end
 function s.op2(e,tp,eg,ep,ev,re,r,rp)
-	local ct=e:GetLabel()
-	if ct<1 then ct=1 end
-	if not Duel.IsExistingMatchingCard(s.kfilter,tp,LOCATION_MZONE,0,1,nil) then
-		ct=1
-	end
+	local n=e:GetLabel()
+	if not n or n<1 then n=1 end
+	--场上「亡骸王」存在时，选择数量改为1~解放数量
+	local ct=1
+	if Duel.IsExistingMatchingCard(s.kfilter,tp,LOCATION_MZONE,0,1,nil) then ct=n end
 	local can_destroy=Duel.IsExistingMatchingCard(aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 	local can_summon=Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 	local op
 	if can_destroy and can_summon then
-		op=Duel.SelectOption(tp,aux.Stringid(id,3),aux.Stringid(id,4))
+		op=Duel.SelectOption(tp,aux.Stringid(id,2),aux.Stringid(id,3))
 	elseif can_destroy then
 		op=0
 	elseif can_summon then
@@ -189,14 +189,7 @@ function s.tokensummon(tp,ct)
 	for i=1,ft do
 		if i>1 and not Duel.SelectYesNo(tp,aux.Stringid(id,5)) then break end
 		local token=Duel.CreateToken(tp,61000204)
-		if token:GetType()==0 then
-			token:SetType(TYPE_MONSTER+TYPE_TOKEN)
-		end
-		token:SetRace(RACE_ZOMBIE)
-		token:SetAttribute(ATTRIBUTE_LIGHT)
-		token:SetLevel(8)
-		token:SetAttack(2500)
-		token:SetDefense(0)
+		if not token then break end
 		if not Duel.SpecialSummonStep(token,0,tp,tp,false,false,POS_FACEUP) then break end
 	end
 	Duel.SpecialSummonComplete()

@@ -86,6 +86,7 @@ function s.ssop(e,tp,eg,ep,ev,re,r,rp)
 		tc=g:GetNext()
 	end
 	if pg:GetCount()==0 then return end
+	pg:KeepAlive()
 	--这个回合，这个效果放置的卡不能把效果发动
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)

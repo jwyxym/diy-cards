@@ -66,7 +66,7 @@ function s.wincon(e,tp)
 end
 function s.winfilter(c)
 	local code=c:GetOriginalCode()
-	return (code==26052058 or code==26052059 or code==26051905 or code==26051956)
+	return (code==26052058 or code==26052059 or code==26051906 or code==26051957)
 		and c:IsReleasable()
 end
 function s.wincheck(g)

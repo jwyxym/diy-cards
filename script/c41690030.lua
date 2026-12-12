@@ -10,7 +10,7 @@ function s.initial_effect(c)
 	e0:SetCode(EFFECT_CANNOT_BE_LINK_MATERIAL)
 	e0:SetValue(s.lmlimit)
 	c:RegisterEffect(e0)
-	--① 这张卡特殊召唤的场合，以场上1只怪兽为对象，那张卡回到卡组·额外卡组
+	--① 这张卡特殊召唤的场合，以这张卡外场上1只怪兽为对象，那张卡回到卡组·额外卡组
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON)
@@ -23,12 +23,13 @@ function s.initial_effect(c)
 	--② 有怪兽在这张卡所连接区的怪兽区域特殊召唤的场合
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,2))
-	e2:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON+CATEGORY_CONTROL)
+	e2:SetCategory(CATEGORY_TODECK+CATEGORY_CONTROL+CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_SPSUMMON_SUCCESS)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,id)
 	e2:SetCondition(s.spcon)
+	e2:SetCost(s.l2cost)
 	e2:SetTarget(s.l2tg)
 	e2:SetOperation(s.l2op)
 	c:RegisterEffect(e2)
@@ -42,6 +43,13 @@ function s.lmlimit(e)
 end
 function s.count(tp)
 	Duel.RegisterFlagEffect(tp,41699990,RESET_PHASE+PHASE_END,0,1)
+end
+--是否有空的主要怪兽区域（考虑这张卡回到额外卡组后腾出的位置）
+function s.mainopen(tp,c)
+	for i=0,4 do
+		if Duel.CheckLocation(tp,LOCATION_MZONE,i) then return true end
+	end
+	return c:IsLocation(LOCATION_MZONE) and c:GetSequence()<5
 end
 --①
 function s.tgfilter(c,tc)
@@ -93,43 +101,40 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return eg:IsExists(s.spfilter,1,nil,c)
 end
-function s.l2filter(c,e,tp)
+function s.lkfilter(c,e,tp)
 	return c:IsSetCard(0xe9c) and c:IsType(TYPE_LINK)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_LINK,tp,false,false)
-		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
---这张卡回到额外卡组后会腾出额外怪兽区域，判定时要把自身算进去
-function s.exopen(e)
-	local tp=e:GetHandlerPlayer()
+--让这张卡回到额外卡组是发动cost
+function s.l2cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	return Duel.CheckLocation(tp,LOCATION_MZONE,5) or Duel.CheckLocation(tp,LOCATION_MZONE,6)
-		or (c:IsLocation(LOCATION_MZONE) and c:GetSequence()>4)
+	if chk==0 then return c:IsAbleToExtraAsCost() end
+	Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_COST)
 end
 function s.l2tg(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
 	if chk==0 then
-		return s.exopen(e) and Duel.IsExistingMatchingCard(s.l2filter,tp,LOCATION_EXTRA,0,1,nil,e,tp)
+		return s.mainopen(tp,c) and Duel.IsExistingMatchingCard(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil)
 	end
-	Duel.SetOperationInfo(0,CATEGORY_TODECK,e:GetHandler(),1,0,0)
-	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
+	Duel.SetOperationInfo(0,CATEGORY_CONTROL,nil,1,1-tp,LOCATION_MZONE)
 end
 function s.l2op(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if not c:IsRelateToEffect(e) then return end
-	if Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)==0 then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.GetMatchingGroup(s.l2filter,tp,LOCATION_EXTRA,0,nil,e,tp)
-	local sc=g:Select(tp,1,1,nil):GetFirst()
-	if not sc then return end
-	sc:SetMaterial(nil)
-	if Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP)~=0 then
-		sc:CompleteProcedure()
-	end
-	s.count(tp)
-	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
 	if not Duel.IsExistingMatchingCard(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil) then return end
-	if not Duel.SelectYesNo(tp,aux.Stringid(id,3)) then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONTROL)
 	local sg=Duel.SelectMatchingCard(tp,Card.IsFaceup,tp,0,LOCATION_MZONE,1,1,nil)
 	local tc=sg:GetFirst()
 	if tc then Duel.GetControl(tc,tp) end
+	s.count(tp)
+	if not (Duel.CheckLocation(tp,LOCATION_MZONE,5) or Duel.CheckLocation(tp,LOCATION_MZONE,6)) then return end
+	if not Duel.IsExistingMatchingCard(s.lkfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp) then return end
+	if not Duel.SelectYesNo(tp,aux.Stringid(id,3)) then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+	local g=Duel.GetMatchingGroup(s.lkfilter,tp,LOCATION_EXTRA,0,nil,e,tp)
+	local sc=g:Select(tp,1,1,nil):GetFirst()
+	if not sc then return end
+	sc:SetMaterial(nil)
+	if Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP_ATTACK)~=0 then
+		sc:CompleteProcedure()
+	end
 end

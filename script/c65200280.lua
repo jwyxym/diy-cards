@@ -1,218 +1,181 @@
-local s,id=GetID()
-local ALMISS=65200270
-local TENKAN=65200230
-local HOLY_TWILIGHT=65200270
+--古旧天眼·比芭提
+local s,id,o=GetID()
+local ARUS_CODE=65200270
+--「天眼深渊」的卡号：知道后填进来；0 表示暂时只认不死族仪式怪兽
+local SKY_CODE=65200320
+local ATK_RATE=1 -- 上升解放怪兽的攻击力合计
 
 function s.initial_effect(c)
-    c:EnableReviveLimit()
-    -- 仪式召唤手续（根据文本，可用天眼深渊降临，这里提供标准程序）
-    aux.AddRitualProcGreater(c,s.ritual_filter)
-
-    -- ① 手卡发动：解放合计3以上的最多2只，视为仪式召唤，加攻
-    local e1=Effect.CreateEffect(c)
-    e1:SetDescription(aux.Stringid(id,0))
-    e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
-    e1:SetType(EFFECT_TYPE_IGNITION)
-    e1:SetRange(LOCATION_HAND)
-    e1:SetCountLimit(1,id)
-    e1:SetCost(s.spcost)
-    e1:SetTarget(s.sptg)
-    e1:SetOperation(s.spop)
-    c:RegisterEffect(e1)
-
-    -- ②-1 仪式召唤成功的场合
-    local e2=Effect.CreateEffect(c)
-    e2:SetDescription(aux.Stringid(id,1))
-    e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
-    e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
-    e2:SetCode(EVENT_SPSUMMON_SUCCESS)
-    e2:SetProperty(EFFECT_FLAG_DELAY)
-    e2:SetCountLimit(1,id+100)
-    e2:SetCondition(s.syncon)
-    e2:SetTarget(s.thtg)
-    e2:SetOperation(s.thop)
-    c:RegisterEffect(e2)
-
-    -- ②-2 攻击力与原本不同的双方主阶二速发动
-    local e3=Effect.CreateEffect(c)
-    e3:SetDescription(aux.Stringid(id,1))
-    e3:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
-    e3:SetType(EFFECT_TYPE_QUICK_O)
-    e3:SetCode(EVENT_FREE_CHAIN)
-    e3:SetRange(LOCATION_MZONE)
-    e3:SetHintTiming(0,TIMING_MAIN_END)
-    e3:SetCountLimit(1,id+100)
-    e3:SetCondition(s.thcon)
-    e3:SetTarget(s.thtg)
-    e3:SetOperation(s.thop)
-    c:RegisterEffect(e3)
-
-    -- ③ 场上有魔神时加攻守800
-    local e4=Effect.CreateEffect(c)
-    e4:SetType(EFFECT_TYPE_SINGLE)
-    e4:SetCode(EFFECT_UPDATE_ATTACK)
-    e4:SetValue(800)
-    e4:SetCondition(s.atkcon)
-    c:RegisterEffect(e4)
-    local e5=e4:Clone()
-    e5:SetCode(EFFECT_UPDATE_DEFENSE)
-    c:RegisterEffect(e5)
+	aux.AddCodeList(c,ARUS_CODE,SKY_CODE)
+	c:EnableReviveLimit()
+	--①：手卡，把自己手卡·场上等级合计3以上的最多2只怪兽解放，当作仪式召唤特殊召唤
+	local e1=Effect.CreateEffect(c)
+	e1:SetDescription(aux.Stringid(id,0))
+	e1:SetCategory(CATEGORY_RELEASE+CATEGORY_SPECIAL_SUMMON)
+	e1:SetType(EFFECT_TYPE_IGNITION)
+	e1:SetRange(LOCATION_HAND)
+	e1:SetCountLimit(1,id)
+	e1:SetCost(s.cost1)
+	e1:SetTarget(s.tg1)
+	e1:SetOperation(s.op1)
+	c:RegisterEffect(e1)
+	--②：仪式召唤成功时
+	local e2=Effect.CreateEffect(c)
+	e2:SetDescription(aux.Stringid(id,1))
+	e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
+	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
+	e2:SetCode(EVENT_SPSUMMON_SUCCESS)
+	e2:SetProperty(EFFECT_FLAG_DELAY)
+	e2:SetCountLimit(1,id+1)
+	e2:SetCondition(s.thcon1)
+	e2:SetTarget(s.thtg)
+	e2:SetOperation(s.thop)
+	c:RegisterEffect(e2)
+	--②：攻击力与原本攻击力不同的自己·对方的主要阶段
+	local e3=Effect.CreateEffect(c)
+	e3:SetDescription(aux.Stringid(id,1))
+	e3:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
+	e3:SetType(EFFECT_TYPE_QUICK_O)
+	e3:SetCode(EVENT_FREE_CHAIN)
+	e3:SetRange(LOCATION_MZONE)
+	e3:SetHintTiming(0,TIMINGS_CHECK_MONSTER+TIMING_MAIN_END)
+	e3:SetCountLimit(1,id+1)
+	e3:SetCondition(s.thcon2)
+	e3:SetTarget(s.thtg)
+	e3:SetOperation(s.thop)
+	c:RegisterEffect(e3)
+	--③：场上有「枯渴的魔神·阿尔珥斯」时攻守+800
+	local e4=Effect.CreateEffect(c)
+	e4:SetType(EFFECT_TYPE_SINGLE)
+	e4:SetCode(EFFECT_UPDATE_ATTACK)
+	e4:SetCondition(s.arcon)
+	e4:SetValue(800)
+	c:RegisterEffect(e4)
+	local e5=e4:Clone()
+	e5:SetCode(EFFECT_UPDATE_DEFENSE)
+	c:RegisterEffect(e5)
 end
-
-function s.ritual_filter(c)
-    return c:IsRace(RACE_ZOMBIE)
+------------------------------------------------------------
+-- ①
+------------------------------------------------------------
+function s.relfilter(c,ec)
+	return c:IsType(TYPE_MONSTER) and c~=ec
 end
-
--- ① Cost：解放合计3以上最多2只，记录攻击力
-function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-    local c=e:GetHandler()
-    if chk==0 then
-        local mg=Duel.GetMatchingGroup(Card.IsReleasable,tp,LOCATION_HAND+LOCATION_MZONE,0,nil)
-        if mg:GetCount()==0 then return false end
-        -- 检查是否有符合条件的组合
-        local mg1=mg:Filter(Card.IsLevelAbove,nil,3)
-        if mg1:GetCount()>0 then return true end
-        local mg2=mg:GetFirst()
-        while mg2 do
-            local mg3=mg:Filter(Card.IsLevelAbove,nil,3-mg2:GetLevel())
-            if mg3:GetCount()>0 then return true end
-            mg2=mg:GetNext()
-        end
-        return false
-    end
-
-    local mg=Duel.GetMatchingGroup(Card.IsReleasable,tp,LOCATION_HAND+LOCATION_MZONE,0,nil)
-    local sg
-    while true do
-        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)
-        sg=mg:Select(tp,1,2,nil)
-        local total=0
-        local atk=0
-        for tc in aux.Next(sg) do
-            total=total+tc:GetLevel()
-            atk=atk+tc:GetBaseAttack()
-        end
-        if total>=3 then
-            e:SetLabel(atk)
-            Duel.Release(sg,REASON_COST)
-            break
-        else
-            Duel.Hint(HINT_MESSAGE,tp,"等级合计必须达到3以上！")
-        end
-    end
+--等级合计3以上（最多2只，由 CheckSubGroup/SelectSubGroup 的数量限制保证）
+function s.relcheck(g)
+	return g:GetSum(Card.GetLevel)>=3
 end
-
--- ① Target
-function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-    local c=e:GetHandler()
-    if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-        and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,tp,false,false) end
-    Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
+function s.cost1(e,tp,eg,ep,ev,re,r,rp,chk)
+	local g=Duel.GetMatchingGroup(s.relfilter,tp,LOCATION_HAND+LOCATION_MZONE,0,nil,e:GetHandler())
+	if chk==0 then return g:CheckSubGroup(s.relcheck,1,2) end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)
+	local sg=g:SelectSubGroup(tp,s.relcheck,true,1,2,nil)
+	if not sg then return false end
+	e:SetLabel(sg:GetSum(Card.GetAttack))
+	Duel.Release(sg,REASON_COST)
+	return true
 end
-
--- ① Operation
-function s.spop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-    if not c:IsRelateToEffect(e) then return end
-    local atk=e:GetLabel()
-    
-    -- 作为仪式召唤特殊召唤
-    if Duel.SpecialSummon(c,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)~=0 then
-        c:CompleteProcedure()
-        if atk>0 then
-            local e1=Effect.CreateEffect(c)
-            e1:SetType(EFFECT_TYPE_SINGLE)
-            e1:SetCode(EFFECT_UPDATE_ATTACK)
-            e1:SetValue(atk)
-            e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-            c:RegisterEffect(e1)
-        end
-    end
+function s.tg1(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 end
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,tp,LOCATION_HAND)
 end
-
--- ②-1 条件：仪式召唤成功
-function s.syncon(e,tp,eg,ep,ev,re,r,rp)
-    return e:GetHandler():IsSummonType(SUMMON_TYPE_RITUAL)
+function s.op1(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsRelateToEffect(e) or not c:IsLocation(LOCATION_HAND) then return end
+	if Duel.SpecialSummon(c,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)==0 then return end
+	c:CompleteProcedure()
+	local sum=e:GetLabel()
+	if sum and sum>0 then
+		local e1=Effect.CreateEffect(c)
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetCode(EFFECT_UPDATE_ATTACK)
+		e1:SetValue(sum*ATK_RATE)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+		c:RegisterEffect(e1)
+	end
 end
-
--- ②-2 条件：主阶段且攻击力不同
-function s.thcon(e,tp)
-    local c=e:GetHandler()
-    return Duel.IsMainPhase() and c:GetAttack()~=c:GetBaseAttack()
+------------------------------------------------------------
+-- ②
+------------------------------------------------------------
+function s.thcon1(e,tp,eg,ep,ev,re,r,rp)
+	return e:GetHandler():IsSummonType(SUMMON_TYPE_RITUAL)
 end
-
--- ② 过滤：天眼深渊 或 不死族仪式怪兽
-function s.thfilter1(c)
-    return c:IsCode(TENKAN) and c:IsAbleToHand()
+function s.thcon2(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	return Duel.IsMainPhase() and c:GetAttack()~=c:GetBaseAttack()
 end
+function s.arusfilter(c)
+	return c:IsFaceup() and c:IsCode(ARUS_CODE)
+end
+function s.arusIn(tp)
+	return Duel.IsExistingMatchingCard(s.arusfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,0,1,nil)
+end
+--通常选牌范围：「天眼深渊」或不死族仪式怪兽
+function s.thfilter(c)
+	if SKY_CODE~=0 and c:IsCode(SKY_CODE) then return true end
+	return c:IsType(TYPE_RITUAL) and c:IsRace(RACE_ZOMBIE)
+end
+--没有「阿尔珥斯」时只能选阿尔珥斯
 function s.thfilter2(c)
-    return c:IsRace(RACE_ZOMBIE) and c:IsType(TYPE_RITUAL) and c:IsAbleToHand()
+	return c:IsCode(ARUS_CODE)
 end
-
+function s.tfilter(tp)
+	if s.arusIn(tp) then return s.thfilter end
+	return s.thfilter2
+end
+function s.gyfilter(c)
+	return c:IsType(TYPE_MONSTER) and c:IsRace(RACE_ZOMBIE)
+end
+function s.grave4(tp)
+	local g=Duel.GetMatchingGroup(s.gyfilter,tp,LOCATION_GRAVE,0,nil)
+	return g:GetClassCount(Card.GetCode)>=4
+end
+--「天眼深渊」卡（未填卡号时为空）
+function s.skyfilter(c)
+	return SKY_CODE~=0 and c:IsCode(SKY_CODE)
+end
+function s.ritualfilter(c)
+	return c:IsType(TYPE_RITUAL) and c:IsRace(RACE_ZOMBIE)
+end
+function s.can2(tp)
+	if not s.grave4(tp) or not s.arusIn(tp) then return false end
+	if SKY_CODE==0 then return false end
+	local g1=Duel.GetMatchingGroup(s.skyfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,nil)
+	local g2=Duel.GetMatchingGroup(s.ritualfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,nil)
+	return g1:GetCount()>0 and g2:GetCount()>0
+end
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-    if chk==0 then
-        return Duel.IsExistingMatchingCard(s.thfilter1,tp,LOCATION_DECK,0,1,nil)
-            or Duel.IsExistingMatchingCard(s.thfilter2,tp,LOCATION_DECK,0,1,nil)
-    end
-    Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
+	if chk==0 then
+		local f=s.tfilter(tp)
+		return Duel.IsExistingMatchingCard(f,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil)
+	end
+	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_GRAVE)
 end
-
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
-    -- 检查墓地不死族种类
-    local gy=Duel.GetMatchingGroup(Card.IsRace,tp,LOCATION_GRAVE,0,nil,RACE_ZOMBIE)
-    local types={}
-    for tc in aux.Next(gy) do
-        types[tc:GetCode()]=true
-    end
-    local typecount=0
-    for _ in pairs(types) do typecount=typecount+1 end
-
-    local b1=Duel.IsExistingMatchingCard(s.thfilter1,tp,LOCATION_DECK,0,1,nil)
-    local b2=Duel.IsExistingMatchingCard(s.thfilter2,tp,LOCATION_DECK,0,1,nil)
-
-    -- 如果墓地有4种类以上，且两者都有，询问是否拿2张
-    if typecount>=4 and b1 and b2 then
-        if Duel.SelectYesNo(tp,aux.Stringid(id,2)) then
-            -- 拿2张
-            Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-            local g1=Duel.SelectMatchingCard(tp,s.thfilter1,tp,LOCATION_DECK,0,1,1,nil)
-            Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-            local g2=Duel.SelectMatchingCard(tp,s.thfilter2,tp,LOCATION_DECK,0,1,1,nil)
-            g1:Merge(g2)
-            if #g1>0 then
-                Duel.SendtoHand(g1,nil,REASON_EFFECT)
-                Duel.ConfirmCards(1-tp,g1)
-            end
-            return
-        end
-    end
-
-    -- 正常拿1张
-    if b1 or b2 then
-        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-        local f=b1 and s.thfilter1 or s.thfilter2
-        if b1 and b2 then
-            -- 如果只能拿1张，让玩家自己选拿哪一张
-            local g=Duel.GetMatchingGroup(s.thfilter1+ s.thfilter2,tp,LOCATION_DECK,0,nil) -- 这里简写，实际需拆开
-            local g1=Duel.GetMatchingGroup(s.thfilter1,tp,LOCATION_DECK,0,nil)
-            local g2=Duel.GetMatchingGroup(s.thfilter2,tp,LOCATION_DECK,0,nil)
-            g1:Merge(g2)
-            local sg=g1:Select(tp,1,1,nil)
-            if #sg>0 then
-                Duel.SendtoHand(sg,nil,REASON_EFFECT)
-                Duel.ConfirmCards(1-tp,sg)
-            end
-        else
-            local g=Duel.SelectMatchingCard(tp,f,tp,LOCATION_DECK,0,1,1,nil)
-            if #g>0 then
-                Duel.SendtoHand(g,nil,REASON_EFFECT)
-                Duel.ConfirmCards(1-tp,g)
-            end
-        end
-    end
+	if s.can2(tp) and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+		local a=Duel.SelectMatchingCard(tp,s.skyfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil):GetFirst()
+		if not a then return end
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+		local b=Duel.SelectMatchingCard(tp,s.ritualfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil):GetFirst()
+		if not b then return end
+		local sg=Group.CreateGroup()
+		sg:AddCard(a)
+		sg:AddCard(b)
+		Duel.SendtoHand(sg,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-tp,sg)
+	else
+		local f=s.tfilter(tp)
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+		local g=Duel.SelectMatchingCard(tp,f,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil)
+		if g:GetCount()==0 then return end
+		Duel.SendtoHand(g,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-tp,g)
+	end
 end
-
--- ③ 条件：场上有魔神
-function s.atkcon(e)
-    return Duel.IsExistingMatchingCard(function(c) return c:IsFaceup() and c:IsCode(ALMISS) end,e:GetHandlerPlayer(),LOCATION_MZONE,0,1,nil)
+------------------------------------------------------------
+-- ③
+------------------------------------------------------------
+function s.arcon(e,tp,eg,ep,ev,re,r,rp)
+	return Duel.IsExistingMatchingCard(s.arusfilter,tp,LOCATION_MZONE,0,1,nil)
 end

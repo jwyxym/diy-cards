@@ -12,17 +12,17 @@ function s.initial_effect(c)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
-	--② 这张卡向其他怪兽区域移动的场合，从卡组将1只「命契之丝」怪兽加入手卡
+	--② 这张卡向其他怪兽区域移动的场合，进行1次连接召唤
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,2))
-	e2:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH+CATEGORY_SPECIAL_SUMMON)
+	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_MOVE)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,id+2000)
 	e2:SetCondition(s.mvcon)
-	e2:SetTarget(s.addtg)
-	e2:SetOperation(s.addop)
+	e2:SetTarget(s.lstg)
+	e2:SetOperation(s.lsop)
 	c:RegisterEffect(e2)
 	--③ 除外墓地的这张卡才能发动，从卡组将1只「命契之丝」怪兽特殊召唤（决斗中1次）
 	local e3=Effect.CreateEffect(c)
@@ -38,26 +38,6 @@ function s.initial_effect(c)
 end
 function s.count(tp)
 	Duel.RegisterFlagEffect(tp,41699990,RESET_PHASE+PHASE_END,0,1)
-end
-function s.islinked(tc)
-	local seq=tc:GetSequence()
-	local cp=tc:GetControler()
-	if seq>4 then return false end
-	local g=Duel.GetMatchingGroup(Card.IsType,cp,LOCATION_MZONE,LOCATION_MZONE,nil,TYPE_LINK)
-	local lc=g:GetFirst()
-	while lc do
-		if lc:IsFaceup() and bit.band(lc:GetLinkedZone(cp),bit.lshift(1,seq))~=0 then return true end
-		lc=g:GetNext()
-	end
-	return false
-end
-function s.linkagain(tp)
-	if not Duel.IsExistingMatchingCard(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,1,nil,nil) then return end
-	if not Duel.SelectYesNo(tp,aux.Stringid(id,3)) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.GetMatchingGroup(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,nil,nil)
-	local sc=g:Select(tp,1,1,nil):GetFirst()
-	if sc then Duel.LinkSummon(tp,sc,nil) end
 end
 --①
 function s.nfilter(c)
@@ -100,23 +80,16 @@ function s.mvcon(e,tp,eg,ep,ev,re,r,rp)
 	return c:IsPreviousLocation(LOCATION_MZONE) and c:IsLocation(LOCATION_MZONE)
 		and (c:GetPreviousSequence()~=c:GetSequence() or c:GetPreviousControler()~=c:GetControler())
 end
-function s.addfilter(c)
-	return c:IsSetCard(0xe9c) and c:IsType(TYPE_MONSTER) and c:IsAbleToHand()
+function s.lstg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,1,nil,nil) end
 end
-function s.addtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.addfilter,tp,LOCATION_DECK,0,1,nil) end
-	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
-end
-function s.addop(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-	local g=Duel.SelectMatchingCard(tp,s.addfilter,tp,LOCATION_DECK,0,1,1,nil)
-	if g:GetCount()>0 then
-		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		Duel.ConfirmCards(1-tp,g)
-	end
+function s.lsop(e,tp,eg,ep,ev,re,r,rp)
 	s.count(tp)
-	if s.islinked(c) then s.linkagain(tp) end
+	local g=Duel.GetMatchingGroup(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,nil,nil)
+	if g:GetCount()==0 then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+	local sc=g:Select(tp,1,1,nil):GetFirst()
+	if sc then Duel.LinkSummon(tp,sc,nil) end
 end
 --③
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)

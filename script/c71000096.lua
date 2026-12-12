@@ -2,12 +2,12 @@
 -- 卡片类型：怪兽卡, 效果, 融合
 local cm, m, o = GetID()
 function cm.initial_effect(c)
-	-- 「大墓」怪兽×2
+	-- 不死族怪兽×2
 	-- 这个卡名的①②效果1回合各能使用1次。
 	c:EnableReviveLimit()
 	aux.AddFusionProcMix(c, true, true, cm.ffilter, cm.ffilter)
 
-	-- ①：这张卡融合召唤成功的场合，以对方场上或墓地1张卡为对象才能发动。那张卡除外。那之后，可以从自己墓地把1只「大墓」卡除外。
+	-- ①：这张卡特殊召唤成功的场合，以对方场上或墓地1张卡为对象才能发动。那张卡除外。那之后，可以从自己墓地把1张卡除外。
 	local e1 = Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(m, 0))
 	e1:SetCategory(CATEGORY_REMOVE)
@@ -20,7 +20,7 @@ function cm.initial_effect(c)
 	e1:SetOperation(cm.rmop1)
 	c:RegisterEffect(e1)
 
-	-- ②：这张卡被送去墓地的场合，以除外状态的1张自己的「大墓」卡为对象才能发动。那张卡回到墓地。
+	-- ②：这张卡被送去墓地的场合，以自己除外状态的1张卡为对象才能发动。那张卡回到墓地。
 	local e2 = Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(m, 1))
 	e2:SetCategory(CATEGORY_TOGRAVE)
@@ -33,8 +33,9 @@ function cm.initial_effect(c)
 	c:RegisterEffect(e2)
 end
 
+-- 融合素材：不死族怪兽
 function cm.ffilter(c)
-	return c:IsSetCard(0x3e11) and c:IsType(TYPE_MONSTER)
+	return c:IsRace(RACE_ZOMBIE) and c:IsType(TYPE_MONSTER)
 end
 
 function cm.spcon1(e, tp, eg, ep, ev, re, r, rp)
@@ -53,8 +54,9 @@ function cm.rmtg1(e, tp, eg, ep, ev, re, r, rp, chk, chkc)
 	Duel.SetOperationInfo(0, CATEGORY_REMOVE, g, 1, 0, 0)
 end
 
+-- ① 那之后可以除外的卡：自己墓地任意1张
 function cm.rmfilter2(c)
-	return c:IsSetCard(0x3e11) and c:IsAbleToRemove()
+	return c:IsAbleToRemove()
 end
 
 function cm.rmop1(e, tp, eg, ep, ev, re, r, rp)
@@ -70,8 +72,9 @@ function cm.rmop1(e, tp, eg, ep, ev, re, r, rp)
 	end
 end
 
+-- ② 对象：自己除外状态的任意1张卡
 function cm.tgfilter2(c, tp)
-	return c:IsSetCard(0x3e11) and c:IsControler(tp) and c:IsLocation(LOCATION_REMOVED) and c:IsAbleToGrave()
+	return c:IsControler(tp) and c:IsLocation(LOCATION_REMOVED)
 end
 
 function cm.tgtg2(e, tp, eg, ep, ev, re, r, rp, chk, chkc)

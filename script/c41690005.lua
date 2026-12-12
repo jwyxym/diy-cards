@@ -1,7 +1,7 @@
 --命契之丝·华翅
 local s,id,o=GetID()
 function s.initial_effect(c)
-	--① 「命契之丝」卡从场上离开，或对方场上的卡因「命契之丝」的效果从场上离开的场合
+	--① 这张卡在手卡·墓地存在，自己的「命契之丝」卡从场上离开的场合，丢弃1张手卡
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -11,13 +11,13 @@ function s.initial_effect(c)
 	e1:SetRange(LOCATION_HAND+LOCATION_GRAVE)
 	e1:SetCountLimit(1,id+1000)
 	e1:SetCondition(s.spcon)
+	e1:SetCost(s.discost)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
-	--② 这张卡向其他怪兽区域移动的场合，场上怪兽等级上升3
+	--② 这张卡向其他怪兽区域移动的场合，双方场上怪兽等级上升3
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,2))
-	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_MOVE)
 	e2:SetRange(LOCATION_MZONE)
@@ -40,26 +40,6 @@ end
 function s.count(tp)
 	Duel.RegisterFlagEffect(tp,41699990,RESET_PHASE+PHASE_END,0,1)
 end
-function s.islinked(tc)
-	local seq=tc:GetSequence()
-	local cp=tc:GetControler()
-	if seq>4 then return false end
-	local g=Duel.GetMatchingGroup(Card.IsType,cp,LOCATION_MZONE,LOCATION_MZONE,nil,TYPE_LINK)
-	local lc=g:GetFirst()
-	while lc do
-		if lc:IsFaceup() and bit.band(lc:GetLinkedZone(cp),bit.lshift(1,seq))~=0 then return true end
-		lc=g:GetNext()
-	end
-	return false
-end
-function s.linkagain(tp)
-	if not Duel.IsExistingMatchingCard(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,1,nil,nil) then return end
-	if not Duel.SelectYesNo(tp,aux.Stringid(id,3)) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.GetMatchingGroup(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,nil,nil)
-	local sc=g:Select(tp,1,1,nil):GetFirst()
-	if sc then Duel.LinkSummon(tp,sc,nil) end
-end
 --①
 --离开时属于自己场上、且是「命契之丝」卡（用离开时的控制者与卡名判定）
 function s.lvfilter(c,tp)
@@ -79,6 +59,10 @@ function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return false end
 	if not c:IsCanBeSpecialSummoned(e,0,tp,false,false) then return false end
 	return eg:IsExists(s.lvfilter,1,nil,tp)
+end
+function s.discost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,nil) end
+	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD,nil)
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
@@ -102,6 +86,7 @@ function s.gyfilter(c)
 end
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
+	if not c:IsLocation(LOCATION_HAND+LOCATION_GRAVE) then return end
 	if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP)==0 then return end
 	s.negate(c,c)
 	if not Duel.IsExistingMatchingCard(s.gyfilter,tp,LOCATION_DECK,0,1,nil) then return end
@@ -132,7 +117,6 @@ function s.mvop(e,tp,eg,ep,ev,re,r,rp)
 		tc=g:GetNext()
 	end
 	s.count(tp)
-	if s.islinked(c) then s.linkagain(tp) end
 end
 --③
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)

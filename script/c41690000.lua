@@ -1,7 +1,7 @@
 --命契之丝·侍从
 local s,id,o=GetID()
 function s.initial_effect(c)
-	--① 丢弃这张卡，从墓地·除外状态将2张「命契之丝」卡加入手卡
+	--① 丢弃这张卡，从墓地·除外状态将这张卡以外的2张「命契之丝」卡加入手卡
 	--没有连接怪兽时：自己回合主要阶段发动的一速起动效果
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
@@ -31,7 +31,6 @@ function s.initial_effect(c)
 	--② 怪兽区域的这张卡向其他的怪兽区域移动的场合
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
-	e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_MOVE)
 	e2:SetRange(LOCATION_MZONE)
@@ -55,28 +54,6 @@ end
 function s.count(tp)
 	Duel.RegisterFlagEffect(tp,41699990,RESET_PHASE+PHASE_END,0,1)
 end
---这张卡是否在连接怪兽所连接的区域
-function s.islinked(tc)
-	local seq=tc:GetSequence()
-	local cp=tc:GetControler()
-	if seq>4 then return false end
-	local g=Duel.GetMatchingGroup(Card.IsType,cp,LOCATION_MZONE,LOCATION_MZONE,nil,TYPE_LINK)
-	local lc=g:GetFirst()
-	while lc do
-		if lc:IsFaceup() and bit.band(lc:GetLinkedZone(cp),bit.lshift(1,seq))~=0 then return true end
-		lc=g:GetNext()
-	end
-	return false
-end
---再进行1次连接召唤
-function s.linkagain(tp)
-	if not Duel.IsExistingMatchingCard(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,1,nil,nil) then return end
-	if not Duel.SelectYesNo(tp,aux.Stringid(id,2)) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.GetMatchingGroup(Card.IsLinkSummonable,tp,LOCATION_EXTRA,0,nil,nil)
-	local sc=g:Select(tp,1,1,nil):GetFirst()
-	if sc then Duel.LinkSummon(tp,sc,nil) end
-end
 --①
 --没有连接怪兽：只能在自己回合的主要阶段作为一速效果发动
 function s.actcon1(e,tp,eg,ep,ev,re,r,rp)
@@ -94,16 +71,18 @@ function s.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return c:IsDiscardable() end
 	Duel.SendtoGrave(c,REASON_COST+REASON_DISCARD)
 end
-function s.thfilter(c)
-	return c:IsSetCard(0xe9c) and c:IsAbleToHand()
+function s.thfilter(c,ec)
+	return c:IsSetCard(0xe9c) and c:IsAbleToHand() and c~=ec
 end
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,2,nil) end
+	local c=e:GetHandler()
+	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,2,nil,c) end
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,2,tp,LOCATION_GRAVE+LOCATION_REMOVED)
 end
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,2,2,nil)
+	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,2,2,nil,c)
 	if g:GetCount()>0 then
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
@@ -116,22 +95,11 @@ function s.mvcon(e,tp,eg,ep,ev,re,r,rp)
 	return c:IsPreviousLocation(LOCATION_MZONE) and c:IsLocation(LOCATION_MZONE)
 		and (c:GetPreviousSequence()~=c:GetSequence() or c:GetPreviousControler()~=c:GetControler())
 end
-function s.rellimit(e,c)
-	return c~=nil and c:IsSetCard(0xe9c) and c:IsControler(e:GetHandlerPlayer())
-end
 function s.indtg(e,c)
 	return c:IsSetCard(0xe9c) and c:IsControler(e:GetHandlerPlayer())
 end
 function s.mvop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	local e1=Effect.CreateEffect(c)
-	e1:SetType(EFFECT_TYPE_FIELD)
-	e1:SetCode(EFFECT_CANNOT_RELEASE)
-	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e1:SetTargetRange(0,1)
-	e1:SetTarget(s.rellimit)
-	e1:SetReset(RESET_PHASE+PHASE_END)
-	Duel.RegisterEffect(e1,tp)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_FIELD)
 	e2:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
@@ -142,7 +110,6 @@ function s.mvop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_PHASE+PHASE_END)
 	Duel.RegisterEffect(e2,tp)
 	s.count(tp)
-	if s.islinked(c) then s.linkagain(tp) end
 end
 --③
 function s.gycon(e,tp,eg,ep,ev,re,r,rp)

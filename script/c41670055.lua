@@ -44,7 +44,7 @@ function s.initial_effect(c)
 	e3:SetDescription(aux.Stringid(id,2))
 	e3:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON)
 	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
-	e3:SetProperty(EFFECT_FLAG_DELAY)
+	e3:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_DAMAGE_STEP)
 	e3:SetCode(EVENT_LEAVE_FIELD)
 	e3:SetCountLimit(1,id)
 	e3:SetCondition(s.lvcon)
@@ -170,28 +170,38 @@ function s.rdfilter(c)
 	return c:IsType(TYPE_SPELL) and c:IsType(TYPE_RITUAL) and c:IsAbleToRemove()
 		and c:CheckActivateEffect(true,true,false)~=nil
 end
+-- 该仪式魔法复制过来后，其发动时的效果在当前局面下能否适用
+function s.rvfilter(c,e,tp,eg,ep,ev,re,r,rp)
+	if not s.rdfilter(c) then return false end
+	local te=c:CheckActivateEffect(true,true,false)
+	if not te then return false end
+	local tg=te:GetTarget()
+	if tg and not tg(e,tp,eg,ep,ev,re,r,rp,0) then return false end
+	return true
+end
 function s.lvcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_MZONE)
 end
+-- 除外手卡的仪式魔法是发动cost，选择与除外放在 target 里（官方复制写法：chk==0 时还拿不到 te）
 function s.lvcost(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.rdfilter,tp,LOCATION_HAND,0,1,nil) end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
-	local g=Duel.SelectMatchingCard(tp,s.rdfilter,tp,LOCATION_HAND,0,1,1,nil)
-	local rc=g:GetFirst()
-	if not rc then return end
-	local te=rc:CheckActivateEffect(true,true,false)
-	if not te then return end
-	e:SetLabelObject(te)
-	e:SetProperty(te:GetProperty())
-	--除外手卡的仪式魔法是发动cost
-	Duel.Remove(g,POS_FACEUP,REASON_COST)
+	return true
 end
 function s.lvtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	local te=e:GetLabelObject()
-	if not te then return false end
+	if chk==0 then
+		return Duel.IsExistingMatchingCard(s.rvfilter,tp,LOCATION_HAND,0,1,nil,e,tp,eg,ep,ev,re,r,rp)
+	end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
+	local g=Duel.SelectMatchingCard(tp,s.rvfilter,tp,LOCATION_HAND,0,1,1,nil,e,tp,eg,ep,ev,re,r,rp)
+	local tc=g:GetFirst()
+	if not tc then return end
+	local te=tc:CheckActivateEffect(true,true,false)
+	if not te then return end
+	e:SetLabelObject(te)
+	e:SetProperty(bit.bor(e:GetProperty(),te:GetProperty()))
+	Duel.Remove(g,POS_FACEUP,REASON_COST)
 	local tg=te:GetTarget()
-	if tg then tg(e,tp,eg,ep,ev,re,r,rp,chk) end
-	if chk~=0 then Duel.ClearOperationInfo(0) end
+	if tg then tg(e,tp,eg,ep,ev,re,r,rp,1) end
+	Duel.ClearOperationInfo(0)
 end
 function s.lvop(e,tp,eg,ep,ev,re,r,rp)
 	local te=e:GetLabelObject()

@@ -59,26 +59,35 @@ function s.check_turn()
 	end
 end
 
-function s.recfilter(c,rp,re,r)
-	if not c or rp==nil or r==nil then return false end
-	if c:IsControler(rp) then return false end
+function s.recfilter(c,p,re,r)
+	if not c or p==nil or r==nil then return false end
+	if c:IsControler(p) then return false end
 	if re then
 		local rc=re:GetHandler()
 		return rc~=nil and rc:IsSetCard(0x2bee)
 	elseif r&REASON_BATTLE~=0 then
 		local a=Duel.GetAttacker()
-		return a~=nil and a:IsSetCard(0x2bee)
+		return a~=nil and a:IsSetCard(0x2bee) and a:GetControler()==p
 	end
 	return false
 end
 function s.recop(e,tp,eg,ep,ev,re,r,rp)
 	if not s.record then s.record={} end
 	s.check_turn()
-	local g=eg:Filter(s.recfilter,nil,rp,re,r)
+	local p
+	if re then
+		p=rp
+	elseif r&REASON_BATTLE~=0 then
+		local a=Duel.GetAttacker()
+		if a then p=a:GetControler() end
+	end
+	if p==nil then return end
+	local g=eg:Filter(s.recfilter,nil,p,re,r)
 	local tc=g:GetFirst()
 	while tc do
 		if tc:IsType(TYPE_MONSTER) or tc:IsType(TYPE_SPELL) or tc:IsType(TYPE_TRAP) then
-			s.record[tc:GetCode()]=true
+			s.record[p]=s.record[p] or {}
+			s.record[p][tc:GetOriginalCode()]=true
 		end
 		tc=g:GetNext()
 	end
@@ -87,10 +96,11 @@ function s.clrop(e,tp,eg,ep,ev,re,r,rp)
 	s.record={}
 	s.rec_turn=Duel.GetTurnCount()
 end
-function s.isrec(code)
+function s.isrec(tp,code)
 	if not s.record then s.record={} end
 	s.check_turn()
-	return s.record[code]==true
+	local rec=s.record[tp]
+	return rec~=nil and rec[code]==true
 end
 
 function s.acop(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -119,19 +129,19 @@ function s.gselect(g)
 end
 function s.rcop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(s.anyfilter),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
+	local g=Duel.GetMatchingGroup(aux.NecroValleyFilter(Card.IsAbleToDeck),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,nil)
 	if g:GetCount()<=0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)
 	local sg=g:SelectSubGroup(tp,s.gselect,false,1,3)
 	if not sg or sg:GetCount()<=0 then return end
-	local cnt=sg:GetCount()
 	Duel.HintSelection(sg)
-	Duel.SendtoDeck(sg,nil,SEQ_DECKBOTTOM,REASON_EFFECT)
+	local ct=Duel.SendtoDeck(sg,nil,SEQ_DECKBOTTOM,REASON_EFFECT)
+	if ct<=0 then return end
 	Duel.BreakEffect()
 	local rg=Duel.GetMatchingGroup(Card.IsAbleToRemove,tp,0,LOCATION_GRAVE,nil)
 	if rg:GetCount()<=0 then return end
 	if not Duel.SelectYesNo(tp,aux.Stringid(id,3)) then return end
-	local n=math.min(cnt,rg:GetCount())
+	local n=math.min(ct,rg:GetCount())
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
 	local sg=rg:Select(tp,1,n,nil)
 	if sg:GetCount()>0 then
@@ -142,7 +152,7 @@ end
 
 function s.distg(e,c)
 	if c:IsFacedown() then return false end
-	if not s.isrec(c:GetCode()) then return false end
+	if not s.isrec(e:GetHandlerPlayer(),c:GetOriginalCode()) then return false end
 	local ot=c:GetOriginalType()
 	if (ot&TYPE_MONSTER)~=0 then
 		return (ot&TYPE_EFFECT)~=0
@@ -154,7 +164,7 @@ function s.negcon(e,tp,eg,ep,ev,re,r,rp)
 	local rc=re:GetHandler()
 	if not rc then return false end
 	if rc:IsCode(id) then return false end
-	return s.isrec(rc:GetCode())
+	return s.isrec(tp,rc:GetOriginalCode())
 end
 function s.negop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.NegateEffect(ev)

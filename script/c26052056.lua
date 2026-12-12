@@ -1,5 +1,5 @@
 -- 新星同盟 海恩＆路库＆空
--- ID: 26052065
+-- ID: 26052056
 -- 字段: 新星同盟 (0x902)
 local s,id=GetID()
 function s.initial_effect(c)

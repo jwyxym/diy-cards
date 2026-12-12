@@ -58,22 +58,38 @@ function s.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,nil,1,tp,LOCATION_ONFIELD)
 end
 
+-- 「无效」能选的卡：表侧表示、且效果没有被无效
+-- 有「效果」的卡：魔陷、灵摆卡、或有 EFFECT 标志的怪兽（通常怪兽/效果外怪兽不算）
+function s.haseffect(c)
+	if c:IsType(TYPE_SPELL+TYPE_TRAP) then return true end
+	if c:IsType(TYPE_PENDULUM) then return true end
+	return c:IsType(TYPE_EFFECT)
+end
+
+function s.disfilter(c)
+	return c:IsFaceup() and s.haseffect(c)
+		and not c:IsDisabled() and not c:IsHasEffect(EFFECT_DISABLE)
+end
+
 function s.disop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
-	local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
+	-- 先选处理：无效 或 破坏
+	local opt=Duel.SelectOption(tp,aux.Stringid(id,2),aux.Stringid(id,3))
+	local filter=aux.TRUE
+	if opt==0 then filter=s.disfilter end
+	Duel.Hint(HINT_SELECTMSG,tp,opt==0 and HINTMSG_FACEUP or HINTMSG_DESTROY)
+	local g=Duel.SelectMatchingCard(tp,filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
 	if #g==0 then return end
 	local tc=g:GetFirst()
-	local opt=Duel.SelectOption(tp,aux.Stringid(id,2),aux.Stringid(id,3))
 	if opt==0 then
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_DISABLE)
-		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e1)
 		local e2=Effect.CreateEffect(e:GetHandler())
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
-		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e2)
 	else
 		Duel.Destroy(tc,REASON_EFFECT)

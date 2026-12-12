@@ -20,6 +20,7 @@ function s.initial_effect(c)
 	--选择效果发动
     local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
+    e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOHAND)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
 	e2:SetProperty(EFFECT_FLAG_DELAY)
 	e2:SetCode(EVENT_CHAINING)
@@ -104,9 +105,13 @@ function s.eftg(e,tp,eg,ep,ev,re,r,rp,chk)
         {b3,aux.Stringid(id,4),3})
     e:SetLabel(op)
     if op==1 then
-    	e:SetCategory(CATEGORY_SPECIAL_SUMMON)
+    	if e:IsCostChecked() then
+    		e:SetCategory(CATEGORY_SPECIAL_SUMMON)
+        end
     elseif op==3 then
-    	e:SetCategory(CATEGORY_TOHAND)
+    	if e:IsCostChecked() then
+    		e:SetCategory(CATEGORY_TOHAND)
+        end
         Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_GRAVE+LOCATION_REMOVED)
     end    
     Duel.Hint(HINT_OPSELECTED,1-tp,e:GetDescription())

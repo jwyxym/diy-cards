@@ -3,6 +3,12 @@ local m=77000510
 local cm=_G["c"..m]
 function cm.initial_effect(c)
 	c:EnableReviveLimit()
+    local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
+	e0:SetValue(cm.ssplimit)
+	c:RegisterEffect(e0)
 	--Effect 1
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_DISABLE)
@@ -24,17 +30,24 @@ function cm.initial_effect(c)
 	c:RegisterEffect(e3)
 	--Effect 3
 	local e2=Effect.CreateEffect(c)
-	e2:SetDescription(aux.Stringid(m,0))
-	e2:SetCategory(CATEGORY_TOEXTRA+CATEGORY_GRAVE_ACTION)
-	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
-	e2:SetRange(LOCATION_MZONE)
-	e2:SetCode(EVENT_PHASE+PHASE_STANDBY)
-	e2:SetCountLimit(1)
+	e2:SetCategory(CATEGORY_REMOVE+CATEGORY_GRAVE_ACTION+CATEGORY_TOEXTRA)
+	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
+	e2:SetProperty(EFFECT_FLAG_DELAY)
+	e2:SetCode(EVENT_REMOVE)
+    e2:SetCountLimit(1,m+1)
+    e2:SetCost(cm.retcost)
 	e2:SetTarget(cm.rettg)
 	e2:SetOperation(cm.retop)
-	c:RegisterEffect(e2) 
+	c:RegisterEffect(e2)
 	--Effect 4 
 	--Effect 5 
+    Duel.AddCustomActivityCounter(m,ACTIVITY_SPSUMMON,cm.counterfilter)
+end
+function cm.counterfilter(c)
+	return c:IsSetCard(0xee2) and c:IsFaceup()
+end
+function cm.ssplimit(e,se,sp,st)
+	return st==SUMMON_TYPE_SPECIAL+SUMMON_VALUE_SELF or se:GetHandler():IsCode(77000513)
 end
 --Effect 1
 function cm.distg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -76,6 +89,20 @@ function cm.atktg(e,c)
 	return c==d
 end
 --Effect 3 
+function cm.retcost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return Duel.GetCustomActivityCount(m,tp,ACTIVITY_SPSUMMON)==0 end
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
+	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
+	e1:SetReset(RESET_PHASE+PHASE_END)
+	e1:SetTargetRange(1,0)
+	e1:SetTarget(cm.splimit)
+	Duel.RegisterEffect(e1,tp)
+end
+function cm.splimit(e,c)
+	return not c:IsSetCard(0xee2)
+end
 function cm.rettg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToExtra() end
 	Duel.SetOperationInfo(0,CATEGORY_TOEXTRA,e:GetHandler(),1,0,0)
@@ -96,4 +123,4 @@ function cm.retop(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 --Effect 4 
---Effect 5  
+--Effect 5

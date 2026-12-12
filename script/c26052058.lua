@@ -59,7 +59,7 @@ function s.exlevel(e,sc)
 	return 0
 end
 function s.ntfilter(c,sc)
-	return c:IsCode(26051905)
+	return c:IsCode(26051906)
 end
 function s.tfilter(c,sc)
 	return c:IsSetCard(0x902) and (c:IsTuner(sc) or s.exfilter(c))

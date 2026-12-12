@@ -78,11 +78,12 @@ function s.rmtarget(e,c)
 	return c:GetOwner()==1-e:GetHandlerPlayer() and c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
 function s.link1filter(c)
-	return c:IsFaceup() and c:IsLink(1) and c:IsSetCard(0xf09)
+	return c:IsFaceup() and c:IsLink(1)
 end
-function s.splimit(e,c,sump,sumtype,sumpos,targetp,se)
+function s.splimit(e,tp,c,sump,sumtype,sumpos,targetp,se)
 	local g=Duel.GetMatchingGroup(s.link1filter,tp,LOCATION_MZONE,0,nil)
-	local mg,atk=g:GetMinGroup(Card.GetAttack)
+	if #g==0 then return end
+	local atk=g:GetMinGroup(Card.GetAttack)
 	if atk>0 then
 		return c:GetAttack()<atk
 	end

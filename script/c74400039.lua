@@ -1,7 +1,7 @@
 local s,id,o=GetID()
 function s.initial_effect(c)
 
-	aux.AddLinkProcedure(c,s.lkfilter,2,nil,s.lkcheck)
+	aux.AddLinkProcedure(c,s.lkfilter,2)
 	c:EnableReviveLimit()
 
 	local e1=Effect.CreateEffect(c)
@@ -36,10 +36,7 @@ function s.initial_effect(c)
 end
 
 function s.lkfilter(c)
-	return c:IsRace(RACE_MACHINE) and c:IsAttribute(ATTRIBUTE_DARK)
-end
-function s.lkcheck(g,tp)
-	return g:IsExists(Card.IsSetCard,1,nil,0x744)
+	return c:IsLinkSetCard(0x744)
 end
 
 function s.tgfilter(c,e)
@@ -57,7 +54,7 @@ function s.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		return Duel.IsExistingTarget(s.usable,tp,LOCATION_MZONE+LOCATION_GRAVE,LOCATION_MZONE+LOCATION_GRAVE,1,nil,tp,e)
 	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
-	Duel.SelectTarget(tp,s.tgfilter,tp,LOCATION_MZONE+LOCATION_GRAVE,LOCATION_MZONE+LOCATION_GRAVE,1,1,nil,e)
+	Duel.SelectTarget(tp,s.usable,tp,LOCATION_MZONE+LOCATION_GRAVE,LOCATION_MZONE+LOCATION_GRAVE,1,1,nil,tp,e)
 end
 function s.eqop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -137,7 +134,10 @@ function s.repval(e,c)
 end
 function s.repop(e,tp,eg,ep,ev,re,r,rp)
 	local g=e:GetHandler():GetEquipGroup():Filter(s.desfilter,nil,eg)
-	if g:GetCount()>0 then
-		Duel.Destroy(g,REASON_EFFECT+REASON_REPLACE)
+	if g:GetCount()==0 then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
+	local tc=g:Select(tp,1,1,nil):GetFirst()
+	if tc then
+		Duel.Destroy(tc,REASON_EFFECT+REASON_REPLACE)
 	end
 end

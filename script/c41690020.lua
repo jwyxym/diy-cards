@@ -29,6 +29,7 @@ function s.initial_effect(c)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,id)
 	e2:SetCondition(s.mvcon)
+	e2:SetCost(s.l2cost)
 	e2:SetTarget(s.l2tg)
 	e2:SetOperation(s.l2op)
 	c:RegisterEffect(e2)
@@ -100,7 +101,6 @@ end
 function s.l2filter(c,e,tp)
 	return c:IsSetCard(0xe9c) and c:IsType(TYPE_LINK)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_LINK,tp,false,false)
-		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
 --这张卡回到额外卡组后会腾出额外怪兽区域，判定时要把自身算进去
 function s.exopen(e)
@@ -112,23 +112,26 @@ end
 function s.gfilter(c)
 	return c:IsSetCard(0xe9c) and c:IsAbleToHand()
 end
+--让这张卡回到额外卡组是发动cost
+function s.l2cost(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
+	if chk==0 then return c:IsAbleToExtraAsCost() end
+	Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_COST)
+end
 function s.l2tg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		return s.exopen(e) and Duel.IsExistingMatchingCard(s.l2filter,tp,LOCATION_EXTRA,0,1,nil,e,tp)
 	end
-	Duel.SetOperationInfo(0,CATEGORY_TODECK,e:GetHandler(),1,0,0)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
 end
 function s.l2op(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if not c:IsRelateToEffect(e) then return end
-	if Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.GetMatchingGroup(s.l2filter,tp,LOCATION_EXTRA,0,nil,e,tp)
 	local sc=g:Select(tp,1,1,nil):GetFirst()
 	if not sc then return end
 	sc:SetMaterial(nil)
-	if Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP)~=0 then
+	if Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP_ATTACK)~=0 then
 		sc:CompleteProcedure()
 	end
 	s.count(tp)

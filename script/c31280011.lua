@@ -53,13 +53,17 @@ function s.eftg(e,tp,eg,ep,ev,re,r,rp,chk)
 		{b2,aux.Stringid(id,3),2})
 	e:SetLabel(op)
     if op==1 then
-    	e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOKEN+CATEGORY_RELEASE+CATEGORY_RECOVER)
+    	if e:IsCostChecked() then
+    		e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOKEN+CATEGORY_RELEASE+CATEGORY_RECOVER)
+        end
         Duel.SetOperationInfo(0,CATEGORY_RELEASE,c,1,0,0)
         Duel.SetOperationInfo(0,CATEGORY_TOKEN,nil,1,0,0)
 		Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,0,0)
         Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,400)
     elseif op==2 then
-    	e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_FUSION_SUMMON)
+    	if e:IsCostChecked() then
+    		e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_FUSION_SUMMON)
+        end
         Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
     end
 end

@@ -39,9 +39,7 @@ function s.counterfilter(c)
 	return c:IsSetCard(0xf09)
 end
 function s.sfilter(c)
-	local b1=c:IsCode(600501)
-	local b2=c:IsCode(600506)
-	return c:IsFaceup() and (b1 or b2)
+	return c:IsFaceup() and c:IsCode(600501,600506)
 end
 function s.spcon(e,c)
 	if c==nil then return true end
@@ -65,31 +63,35 @@ end
 function s.matfilter(c)
 	return c:IsFaceup()
 end
+function s.thfilter(c)
+	return c:IsAbleToHand() and c:IsSetCard(0xf09) and c:IsType(TYPE_MONSTER)
+end
 function s.spfilter(c,e,tp)
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	return (c:IsAbleToHand() and c:IsSetCard(0xf09) and c:IsType(TYPE_MONSTER)) or (ft>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false) and c:IsCode(600506) and c:IsType(TYPE_MONSTER))
+	return ft>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false) and c:IsCode(600506)
+end
+function s.cfilter(c)
+	return c:GetMutualLinkedGroupCount()>0
 end
 function s.gspfilter(c,e,tp)
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
 	return ft>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false) and c:IsSetCard(0xf09)
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_DECK,0,1,nil,e,tp) end
+	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil) or Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_DECK,0,1,nil,e,tp) end
 end
 function s.spop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_OPERATECARD)
-	local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
-	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	local tc=g:GetFirst()
-	if tc then
-		if tc:IsAbleToHand() and tc:IsSetCard(0xf09) or ((not tc:IsCanBeSpecialSummoned(e,0,tp,false,false)) or ft<=0 or (tc:IsCode(600506) and Duel.SelectOption(tp,1190,1152)==0)) then
-			Duel.SendtoHand(tc,nil,REASON_EFFECT)
-			Duel.ConfirmCards(1-tp,tc)
-		elseif ft>0 and tc:IsCode(600506) and tc:IsCanBeSpecialSummoned(e,0,tp,false,false) then
-			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
-		end
+	if Duel.GetMZoneCount(tp)==0 or Duel.SelectOption(tp,1190,1152)==0 then
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+		local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
+		Duel.SendtoHand(g:GetFirst(),nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-tp,g:GetFirst())
+	else
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+		local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
+		Duel.SpecialSummon(g:GetFirst(),0,tp,tp,false,false,POS_FACEUP)
 	end
-	if Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,0,1,nil) and Duel.IsExistingMatchingCard(s.gspfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp)and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then
+	if Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_MZONE,LOCATION_MZONE,1,nil) and Duel.IsExistingMatchingCard(s.gspfilter,tp,LOCATION_GRAVE,0,1,nil,e,tp)and Duel.SelectYesNo(tp,aux.Stringid(id,1)) then
 		Duel.BreakEffect()
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 		local g1=Duel.SelectMatchingCard(tp,s.filter,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)

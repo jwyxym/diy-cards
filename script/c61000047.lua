@@ -88,8 +88,13 @@ end
 
 -- 自肃：这个效果发动的回合，自己若不把手卡·场上的1张卡送去墓地则不能把怪兽的效果发动
 --   参考 6855503：EFFECT_ACTIVATE_COST，costchk 判能否支付，costop 实际支付
+--   同一回合只登记一次，多张本家卡不会叠成「一次送两张」
+s.lockcode = 0x5c0de
+
 function s.applylimit(e,tp)
 	local c=e:GetHandler()
+	if Duel.GetFlagEffect(tp,s.lockcode)>0 then return end
+	Duel.RegisterFlagEffect(tp,s.lockcode,RESET_PHASE+PHASE_END,0,1)
 	local el=Effect.CreateEffect(c)
 	el:SetType(EFFECT_TYPE_FIELD)
 	el:SetCode(EFFECT_ACTIVATE_COST)

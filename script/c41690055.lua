@@ -10,18 +10,20 @@ function s.initial_effect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e1:SetProperty(EFFECT_FLAG_DELAY)
 	e1:SetCode(EVENT_SPSUMMON_SUCCESS)
+	e1:SetCountLimit(1,id)
 	e1:SetTarget(s.swtg)
 	e1:SetOperation(s.swop)
 	c:RegisterEffect(e1)
 	--② 有怪兽向这张卡所连接区的怪兽区域移动的场合
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
-	e2:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON)
+	e2:SetCategory(CATEGORY_TODECK+CATEGORY_REMOVE+CATEGORY_SPECIAL_SUMMON)
 	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_MOVE)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1,id)
 	e2:SetCondition(s.mvcon)
+	e2:SetCost(s.l2cost)
 	e2:SetTarget(s.l2tg)
 	e2:SetOperation(s.l2op)
 	c:RegisterEffect(e2)
@@ -31,6 +33,19 @@ function s.matfilter(c)
 end
 function s.count(tp)
 	Duel.RegisterFlagEffect(tp,41699990,RESET_PHASE+PHASE_END,0,1)
+end
+--是否有空的主要怪兽区域（考虑这张卡回到额外卡组后腾出的位置）
+function s.mainopen(tp,c)
+	for i=0,4 do
+		if Duel.CheckLocation(tp,LOCATION_MZONE,i) then return true end
+	end
+	return c:IsLocation(LOCATION_MZONE) and c:GetSequence()<5
+end
+function s.freemain(tp)
+	for i=0,4 do
+		if Duel.CheckLocation(tp,LOCATION_MZONE,i) then return true end
+	end
+	return false
 end
 --①
 function s.swtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
@@ -68,6 +83,7 @@ function s.swop(e,tp,eg,ep,ev,re,r,rp)
 		if p1~=p2 and Duel.GetLocationCount(p1,LOCATION_MZONE)>0 and Duel.GetLocationCount(p2,LOCATION_MZONE)>0 then
 			Duel.GetControl(tc1,p2)
 			if tc2:IsLocation(LOCATION_MZONE) then Duel.GetControl(tc2,p1) end
+			Duel.Draw(1-tp,1,REASON_EFFECT)
 		end
 	end
 end
@@ -85,57 +101,54 @@ function s.mvcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	return eg:IsExists(s.mvfilter,1,c,c,ev==41690045)
 end
-function s.l2filter(c,e,tp)
+function s.rmfilter(c,e,tp)
+	return c:IsSetCard(0xe9c) and c:IsType(TYPE_MONSTER)
+		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+end
+function s.bnfilter(c)
+	return c:IsAbleToRemove()
+end
+function s.lkfilter(c,e,tp)
 	return c:IsSetCard(0xe9c) and c:IsType(TYPE_LINK)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_LINK,tp,false,false)
-		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
---这张卡回到额外卡组后会腾出额外怪兽区域，判定时要把自身算进去
-function s.exopen(e)
-	local tp=e:GetHandlerPlayer()
+--让这张卡回到额外卡组是发动cost
+function s.l2cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	return Duel.CheckLocation(tp,LOCATION_MZONE,5) or Duel.CheckLocation(tp,LOCATION_MZONE,6)
-		or (c:IsLocation(LOCATION_MZONE) and c:GetSequence()>4)
-end
-function s.dspfilter(c,e,tp)
-	return c:IsSetCard(0xe9c) and c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+	if chk==0 then return c:IsAbleToExtraAsCost() end
+	Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_COST)
 end
 function s.l2tg(e,tp,eg,ep,ev,re,r,rp,chk)
+	local c=e:GetHandler()
 	if chk==0 then
-		return s.exopen(e) and Duel.IsExistingMatchingCard(s.l2filter,tp,LOCATION_EXTRA,0,1,nil,e,tp)
+		return s.mainopen(tp,c)
+			and Duel.IsExistingMatchingCard(s.bnfilter,tp,LOCATION_ONFIELD,0,1,nil)
+			and Duel.IsExistingMatchingCard(s.rmfilter,tp,LOCATION_REMOVED,0,1,nil,e,tp)
 	end
-	Duel.SetOperationInfo(0,CATEGORY_TODECK,e:GetHandler(),1,0,0)
-	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
+	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_ONFIELD)
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_REMOVED)
 end
 function s.l2op(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if not c:IsRelateToEffect(e) then return end
-	if Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)==0 then return end
+	if not Duel.IsExistingMatchingCard(s.bnfilter,tp,LOCATION_ONFIELD,0,1,nil) then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
+	local bg=Duel.SelectMatchingCard(tp,s.bnfilter,tp,LOCATION_ONFIELD,0,1,1,nil)
+	if bg:GetCount()>0 then Duel.Remove(bg,POS_FACEUP,REASON_EFFECT) end
+	if not s.freemain(tp) then return end
+	if not Duel.IsExistingMatchingCard(s.rmfilter,tp,LOCATION_REMOVED,0,1,nil,e,tp) then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.GetMatchingGroup(s.l2filter,tp,LOCATION_EXTRA,0,nil,e,tp)
+	local sg=Duel.SelectMatchingCard(tp,s.rmfilter,tp,LOCATION_REMOVED,0,1,1,nil,e,tp)
+	if sg:GetCount()>0 then Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP) end
+	s.count(tp)
+	if not (Duel.CheckLocation(tp,LOCATION_MZONE,5) or Duel.CheckLocation(tp,LOCATION_MZONE,6)) then return end
+	if not Duel.IsExistingMatchingCard(s.lkfilter,tp,LOCATION_EXTRA,0,1,nil,e,tp) then return end
+	if not Duel.SelectYesNo(tp,aux.Stringid(id,2)) then return end
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+	local g=Duel.GetMatchingGroup(s.lkfilter,tp,LOCATION_EXTRA,0,nil,e,tp)
 	local sc=g:Select(tp,1,1,nil):GetFirst()
 	if not sc then return end
 	sc:SetMaterial(nil)
-	if Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP)~=0 then
+	if Duel.SpecialSummon(sc,SUMMON_TYPE_LINK,tp,tp,false,false,POS_FACEUP_ATTACK)~=0 then
 		sc:CompleteProcedure()
-	end
-	s.count(tp)
-	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
-	if not Duel.IsExistingMatchingCard(s.dspfilter,tp,LOCATION_DECK,0,1,nil,e,tp) then return end
-	if not Duel.SelectYesNo(tp,aux.Stringid(id,2)) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local sg=Duel.SelectMatchingCard(tp,s.dspfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
-	local tc=sg:GetFirst()
-	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0 then
-		local e1=Effect.CreateEffect(c)
-		e1:SetType(EFFECT_TYPE_SINGLE)
-		e1:SetCode(EFFECT_DISABLE)
-		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-		tc:RegisterEffect(e1)
-		local e2=Effect.CreateEffect(c)
-		e2:SetType(EFFECT_TYPE_SINGLE)
-		e2:SetCode(EFFECT_DISABLE_EFFECT)
-		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
-		tc:RegisterEffect(e2)
 	end
 end

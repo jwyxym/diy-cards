@@ -86,8 +86,8 @@ function s.rmop(e,tp,eg,ep,ev,re,r,rp)
 	if ct>ag:GetCount() then ct=ag:GetCount() end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)
 	local sg2=ag:Select(tp,1,ct,nil)
-	if sg2:GetCount()>0 then
-		Duel.SSet(tp,sg2)
+	if sg2:GetCount()>0 and Duel.SSet(tp,sg2)~=0 then
+		Duel.ConfirmCards(1-tp,sg2)
 	end
 end
 function s.lockval(re,codes)

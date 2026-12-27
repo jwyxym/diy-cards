@@ -1,6 +1,7 @@
 -- 曾为黑龙挚友的弩手
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -60,7 +61,7 @@ end
 
 -- ①
 function s.fdindex(c)
-	return c:IsFacedown() and c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsFacedown() and c:IsType(TYPE_MONSTER) and isroot(c)
 end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	if rp~=1-tp then return false end
@@ -96,7 +97,7 @@ function s.lvcon(e,tp,eg,ep,ev,re,r,rp)
 	return ph==PHASE_MAIN1 or ph==PHASE_MAIN2
 end
 function s.lvfilter(c)
-	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and isroot(c)
 end
 function s.lvtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and s.lvfilter(chkc) end
@@ -107,7 +108,7 @@ function s.lvtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SelectTarget(tp,s.lvfilter,tp,LOCATION_MZONE,0,1,1,nil)
 end
 function s.synfilter(c,e,tp,lv)
-	return c:IsType(TYPE_SYNCHRO) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_SYNCHRO) and isroot(c)
 		and c:GetLevel()==lv and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_SYNCHRO,tp,false,false)
 		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
@@ -169,11 +170,13 @@ function s.tkop(e,tp,eg,ep,ev,re,r,rp)
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_CANNOT_BE_SYNCHRO_MATERIAL)
+	e1:SetValue(1)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 	tok:RegisterEffect(e1)
 	local e2=Effect.CreateEffect(e:GetHandler())
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_CANNOT_BE_LINK_MATERIAL)
+	e2:SetValue(1)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	tok:RegisterEffect(e2)
 end

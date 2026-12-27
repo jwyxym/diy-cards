@@ -51,17 +51,30 @@ function s.initial_effect(c)
 end
 
 -- ==================== 灵摆效果 ① ====================
+function s.hasFreeMainMZone(tp)
+	for i=0,4 do
+		if not Duel.GetFieldCard(tp,LOCATION_MZONE,i) and Duel.CheckLocation(tp,LOCATION_MZONE,i) then
+			return true
+		end
+	end
+	return false
+end
 function s.pen_spcon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	-- 自己发动的怪兽效果
-	return ep==tp and re:IsActiveType(TYPE_MONSTER) and re:GetHandler()~=c 
+	local rc=re:GetHandler()
+	-- 自己把「场上的怪兽」的效果发动（手卡/墓地的怪兽效果不算）
+	return ep==tp and re:IsActiveType(TYPE_MONSTER) and rc~=c
+		and rc:IsOnField()
 		and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+		and s.hasFreeMainMZone(tp)
 end
 
 function s.pen_sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then
-		return c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+			and s.hasFreeMainMZone(tp)
+			and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 	end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end

@@ -28,7 +28,7 @@ function c38030190.thfilter(c,chk)
 	return c:IsRace(RACE_WINDBEAST) and c:IsType(TYPE_RITUAL) and c:IsAbleToHand() and (chk==0 or aux.NecroValleyFilter()(c))-- and c:IsFaceupEx() and c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
 function c38030190.thfilter2(c)
-	return c:IsCode(38030190) and c:IsAbleToHand()
+	return c:IsCode(38030191) and c:IsAbleToHand()
 end
 function c38030190.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c38030190.thfilter,tp,LOCATION_DECK,0,1,nil,0) end

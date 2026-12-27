@@ -86,7 +86,7 @@ function c38030184.setcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD) and not e:GetHandler():IsReason(REASON_RELEASE)
 end
 function c38030184.setfilter(c)
-	return c:IsSetCard(0x6616) and c:IsSSetable()
+	return c:IsSetCard(0x9616) and c:IsSSetable()
 end
 function c38030184.settg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c38030184.setfilter,tp,LOCATION_DECK,0,1,nil) end

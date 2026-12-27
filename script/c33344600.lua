@@ -32,7 +32,7 @@ function s.tgfilter(c,e,tp)
     return c:IsAbleToGrave() and Duel.IsExistingTarget(s.setfilter1,tp,LOCATION_GRAVE,LOCATION_GRAVE,1,nil,c,e,tp)
 end
 function s.setfilter1(c,cc,e,tp)
-    return c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsSSetable() and (Duel.GetLocationCount(tp,LOCATION_SZONE)>0 or c:IsType(TYPE_FIELD))
+    return c:IsType(TYPE_SPELL+TYPE_TRAP) and c:IsSSetable(true) and (c:IsType(TYPE_FIELD) or Duel.GetLocationCount(tp,LOCATION_SZONE)>0)
 end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     if chkc then return false end
@@ -53,12 +53,6 @@ function s.activate(e,tp,eg,ep,ev,re,r,rp)
     local tc2=tg:Filter(Card.IsLocation,nil,LOCATION_GRAVE):GetFirst()
     if tc1 and Duel.SendtoGrave(tc1,REASON_EFFECT)~=0 and tc1:IsLocation(LOCATION_GRAVE) and tc2 then
         Duel.SSet(tp,tc2)
-        local e1=Effect.CreateEffect(e:GetHandler())
-        e1:SetType(EFFECT_TYPE_SINGLE)
-        e1:SetCode(EFFECT_CANNOT_TRIGGER)
-        e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-        e1:SetValue(1)
-        tc2:RegisterEffect(e1)
     end
 end
 

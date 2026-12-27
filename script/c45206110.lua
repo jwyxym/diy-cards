@@ -45,7 +45,9 @@ end
 
 --灵摆效果
 function s.pfilter(c)
-	return c:IsFaceup() and c:IsType(TYPE_EFFECT)
+	-- 只能选表侧的效果怪兽，且效果还没有被无效
+	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and c:IsType(TYPE_EFFECT)
+		and not c:IsDisabled() and not c:IsHasEffect(EFFECT_DISABLE)
 end
 
 function s.ptg(e,tp,eg,ep,ev,re,r,rp,chk)

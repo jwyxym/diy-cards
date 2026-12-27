@@ -5,7 +5,7 @@ local s,id=GetID()
 function s.initial_effect(c)
     c:EnableReviveLimit()
     
-    -- 手写特召手续，完美支持手卡和场上解放
+    -- 手写特召手续
     local e0=Effect.CreateEffect(c)
     e0:SetType(EFFECT_TYPE_FIELD)
     e0:SetCode(EFFECT_SPSUMMON_PROC)
@@ -16,15 +16,15 @@ function s.initial_effect(c)
     e0:SetOperation(s.spop)
     c:RegisterEffect(e0)
     
-    -- 严格限制：不能被死苏等其他卡效拉出（只能使用自身手续）
+    -- 防死苏拦截
     local e00=Effect.CreateEffect(c)
     e00:SetType(EFFECT_TYPE_SINGLE)
     e00:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
     e00:SetCode(EFFECT_SPSUMMON_CONDITION)
-    e00:SetValue(s.fuslimit) 
+    e00:SetValue(s.splimit) 
     c:RegisterEffect(e00)
 
-    -- ① 展示手卡
+    -- ① 特召成功
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
     e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
@@ -47,8 +47,8 @@ function s.initial_effect(c)
     c:RegisterEffect(e2)
 end
 
-function s.fuslimit(e,se,sp,st)
-    return se and se:GetHandler()==e:GetHandler()
+function s.splimit(e,se,sp,st)
+    return not e:GetHandler():IsLocation(LOCATION_EXTRA)
 end
 
 function s.matfilter(c) 
@@ -75,83 +75,53 @@ end
 function s.spop(e,tp,eg,ep,ev,re,r,rp,c)
     local g=e:GetLabelObject()
     if g then
-        Duel.Release(g,REASON_COST+REASON_MATERIAL)
+        Duel.Release(g,REASON_COST+REASON_MATERIAL+REASON_FUSION)
         g:DeleteGroup()
     end
 end
 
+-- ①
+function s.setfilter(c)
+    return c:IsSetCard(0x918) and c:IsType(TYPE_CONTINUOUS) and (c:IsType(TYPE_SPELL) or c:IsType(TYPE_TRAP))
+end
+
 function s.tgtg1(e,tp,eg,ep,ev,re,r,rp,chk)
-    if chk==0 then return Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)>=2 end
+    if chk==0 then return Duel.GetLocationCount(tp,LOCATION_SZONE)>0
+        and Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_DECK,0,1,nil) end
 end
 
--- 【修复】使用底层的 while 循环提取卡牌种类，并完全手写抗性过滤器
 function s.tgop1(e,tp,eg,ep,ev,re,r,rp)
-    local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_HAND,0,2,2,nil)
-    if #g==2 then
-        Duel.ConfirmCards(1-tp,g)
-        
-        local has_m = false
-        local has_s = false
-        local has_t = false
-        
-        local tc = g:GetFirst()
-        while tc do
-            if tc:IsType(TYPE_MONSTER) then has_m = true end
-            if tc:IsType(TYPE_SPELL) then has_s = true end
-            if tc:IsType(TYPE_TRAP) then has_t = true end
-            tc = g:GetNext()
-        end
-        
-        -- ●怪兽卡：不会被战斗·效果破坏（直到下个自己回合结束）
-        if has_m then
-            local ee1=Effect.CreateEffect(e:GetHandler())
-            ee1:SetType(EFFECT_TYPE_FIELD)
-            ee1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-            ee1:SetCode(EFFECT_INDESTRUCTABLE_BATTLE)
-            ee1:SetTargetRange(1,0)
-            ee1:SetTarget(function(e,c) return c:IsType(TYPE_MONSTER) end)
-            ee1:SetValue(1)
-            ee1:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN, 1)
-            Duel.RegisterEffect(ee1,tp)
-            
-            local ee2=Effect.CreateEffect(e:GetHandler())
-            ee2:SetType(EFFECT_TYPE_FIELD)
-            ee2:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-            ee2:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
-            ee2:SetTargetRange(1,0)
-            ee2:SetTarget(function(e,c) return c:IsType(TYPE_MONSTER) end)
-            ee2:SetValue(function(e,te) return te:GetOwnerPlayer() ~= e:GetHandlerPlayer() end)
-            ee2:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN, 1)
-            Duel.RegisterEffect(ee2,tp)
-        end
-        
-        -- ●魔法卡：自己场上表侧魔陷不会被对方效果破坏（直到下个自己回合结束）
-        if has_s then
-            local ee=Effect.CreateEffect(e:GetHandler())
-            ee:SetType(EFFECT_TYPE_FIELD)
-            ee:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-            ee:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
-            ee:SetTargetRange(LOCATION_SZONE,0)
-            ee:SetTarget(function(e,c) return c:IsFaceup() end)
-            ee:SetValue(function(e,te) return te:GetOwnerPlayer() ~= e:GetHandlerPlayer() end)
-            ee:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN, 1)
-            Duel.RegisterEffect(ee,tp)
-        end
-        
-        -- ●陷阱卡：受到的战斗伤害变成一半（直到下个自己回合结束）
-        if has_t then
-            local ee=Effect.CreateEffect(e:GetHandler())
-            ee:SetType(EFFECT_TYPE_FIELD)
-            ee:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-            ee:SetCode(EFFECT_CHANGE_BATTLE_DAMAGE)
-            ee:SetTargetRange(1,0)
-            ee:SetValue(HALF_DAMAGE)
-            ee:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN, 1)
-            Duel.RegisterEffect(ee,tp)
-        end
+    if Duel.GetLocationCount(tp,LOCATION_SZONE)<=0 then return end
+    Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOFIELD)
+    local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_DECK,0,1,1,nil)
+    local tc=g:GetFirst()
+    if tc then
+        Duel.MoveToField(tc,tp,tp,LOCATION_SZONE,POS_FACEUP,true)
     end
+    
+    -- 【核心修复】战破抗性必须用闭包，才能准确读出场上卡属性
+    local e1=Effect.CreateEffect(e:GetHandler())
+    e1:SetType(EFFECT_TYPE_FIELD)
+    e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+    e1:SetCode(EFFECT_INDESTRUCTABLE_BATTLE)
+    e1:SetTargetRange(1,0)
+    e1:SetTarget(function(e,c) return c:IsAttribute(ATTRIBUTE_LIGHT) end) 
+    e1:SetValue(1)
+    e1:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN, 1)
+    Duel.RegisterEffect(e1,tp)
+
+    -- 战伤减半
+    local e2=Effect.CreateEffect(e:GetHandler())
+    e2:SetType(EFFECT_TYPE_FIELD)
+    e2:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+    e2:SetCode(EFFECT_CHANGE_BATTLE_DAMAGE)
+    e2:SetTargetRange(1,0)
+    e2:SetValue(HALF_DAMAGE)
+    e2:SetReset(RESET_PHASE+PHASE_END+RESET_SELF_TURN, 1)
+    Duel.RegisterEffect(e2,tp)
 end
 
+-- ② 
 function s.cost2(e,tp,eg,ep,ev,re,r,rp,chk)
     if chk==0 then return e:GetHandler():IsAbleToRemoveAsCost() end
     Duel.Remove(e:GetHandler(),POS_FACEUP,REASON_COST)

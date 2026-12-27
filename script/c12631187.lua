@@ -104,7 +104,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function s.efilter(e,re,rp)
-    return re:IsActiveType(TYPE_MONSTER) and e:GetHandlerPlayer()~=re:GetHandlerPlayer()
+    return e:GetHandlerPlayer()~=re:GetHandlerPlayer()
 end
 
 function s.negcon(e,tp,eg,ep,ev,re,r,rp)

@@ -40,33 +40,25 @@ function s.mtfilter(c)
         and (c:IsLocation(LOCATION_HAND) or c:IsLocation(LOCATION_GRAVE) or (c:IsLocation(LOCATION_MZONE) and c:IsFaceup()))
 end
 
--- ① 目标检查（修复1：结合当前是否能特召、以及排除自身后素材是否足够）
+-- ① 目标检查：只判断仪式怪兽与素材等级
 function s.rittg(e,tp,eg,ep,ev,re,r,rp,chk)
     if chk==0 then
         local rg=Duel.GetMatchingGroup(s.ritfilter,tp,LOCATION_HAND+LOCATION_GRAVE,0,nil)
         if #rg==0 then return false end
-        
-        -- 获取所有可用素材
         local mg=Duel.GetMatchingGroup(s.mtfilter,tp,LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE,0,nil)
-        
-        -- 遍历所有可能用来仪式召唤的怪兽，寻找是否存在合法发动条件
+        if #mg==0 then return false end
+
         local tc=rg:GetFirst()
         while tc do
-            -- 复制一份素材池并排除这张仪式怪兽自身
-            local mg2 = mg:Clone()
-            mg2:RemoveCard(tc)
-            
-            -- 计算剩余可用素材总等级
-            local sum = 0
-            local mt = mg2:GetFirst()
+            local sum=0
+            local mt=mg:GetFirst()
             while mt do
-                sum = sum + mt:GetLevel()
-                mt = mg2:GetNext()
+                if mt~=tc then
+                    sum=sum+mt:GetLevel()
+                end
+                mt=mg:GetNext()
             end
-            
-            -- 如果剩余素材等级足够，并且这张仪式怪兽由于没有苏生限制可以特召
-            if sum >= tc:GetLevel() 
-                and tc:IsCanBeSpecialSummoned(e, SUMMON_TYPE_RITUAL, tp, true, false) then
+            if sum>=tc:GetLevel() then
                 return true
             end
             tc=rg:GetNext()
@@ -85,11 +77,11 @@ function s.ritop(e,tp,eg,ep,ev,re,r,rp)
     if not rc then return end
     local rlv=rc:GetLevel()
 
-    -- 获取素材池（修复2：直接把仪式怪兽自身从素材池中剔除）
+    -- 获取素材池并剔除仪式怪兽自身
     local mg=Duel.GetMatchingGroup(s.mtfilter,tp,LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE,0,nil)
     mg:RemoveCard(rc)
 
-    -- 逐一选择素材
+    -- 逐一选择素材，达到等级即停
     local mat=Group.CreateGroup()
     local sum=0
     while sum < rlv do
@@ -108,8 +100,9 @@ function s.ritop(e,tp,eg,ep,ev,re,r,rp)
     rc:SetMaterial(mat)
     Duel.Remove(mat,POS_FACEUP,REASON_MATERIAL+REASON_RITUAL)
     
-    Duel.SpecialSummon(rc, SUMMON_TYPE_RITUAL, tp, tp, true, true, POS_FACEUP)
-    rc:CompleteProcedure()
+    if Duel.SpecialSummon(rc, SUMMON_TYPE_RITUAL, tp, tp, true, false, POS_FACEUP)>0 then
+        rc:CompleteProcedure()
+    end
 end
 
 -- ② 条件：自己场上有光属性怪兽特殊召唤

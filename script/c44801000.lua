@@ -3,6 +3,7 @@
 -- 融合 / 暗属性 / 龙族
 -- 「黑龙的本源」：44801010
 local s,id=GetID()
+local function isroot(c) return c:IsCode(44801010) or aux.IsCodeListed(c,44801010) end
 function s.initial_effect(c)
     c:EnableReviveLimit()
 
@@ -64,7 +65,7 @@ function s.immcon(e,tp,eg,ep,ev,re,r,rp)
     if not c:IsSummonType(SUMMON_TYPE_FUSION) then return false end
     if not re then return false end
     local rc = re:GetHandler()
-    return rc and aux.IsCodeListed(rc, 44801010)
+    return rc and isroot(rc)
 end
 
 -- ① 操作：赋予抗性，之后可以选择将这张卡变成里侧守备表示
@@ -73,6 +74,7 @@ function s.immop(e,tp,eg,ep,ev,re,r,rp)
     local e1=Effect.CreateEffect(c)
     e1:SetType(EFFECT_TYPE_FIELD)
     e1:SetCode(EFFECT_IMMUNE_EFFECT)
+    e1:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
     e1:SetTargetRange(LOCATION_MZONE,0)
     e1:SetTarget(s.immtg)
     e1:SetValue(s.immval)
@@ -93,7 +95,7 @@ function s.immtg(e,c)
     return c:IsFacedown()
 end
 function s.immval(e,te)
-    return te:GetOwnerPlayer()~=e:GetHandlerPlayer() and (te:IsActiveType(TYPE_SPELL) or te:IsActiveType(TYPE_TRAP))
+    return te:GetOwnerPlayer()~=e:GetOwnerPlayer() and (te:IsActiveType(TYPE_SPELL) or te:IsActiveType(TYPE_TRAP))
 end
 
 -- ② 条件与操作

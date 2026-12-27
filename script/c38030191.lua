@@ -18,7 +18,7 @@ function c38030191.ritual_filter(c)
 	return c:IsType(TYPE_RITUAL) and c:IsRace(RACE_WINDBEAST)
 end
 function c38030191.tdfilter(c)
-	return c:IsAbleToDeck() and c:IsSetCard(0x6616) and c:IsFaceupEx() and not c:IsCode(38030191)-- and aux.NecroValleyFilter()(c)
+	return c:IsAbleToDeck() and c:IsSetCard(0x9616) and c:IsFaceupEx() and not c:IsCode(38030191)-- and aux.NecroValleyFilter()(c)
 end
 function c38030191.tdtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c38030191.tdfilter,tp,0x30,0,1,e:GetHandler()) and Duel.IsPlayerCanDraw(tp,1) end

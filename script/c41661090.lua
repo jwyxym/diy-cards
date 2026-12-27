@@ -54,7 +54,7 @@ function s.efilter(e,te)
 	return te:IsActiveType(TYPE_MONSTER) and te:GetHandler():GetAttack()<c:GetAttack()
 end
 function s.tantei(c)
-	return c:IsSetCard(0x1d5c) and c:IsType(TYPE_MONSTER)
+	return c:IsSetCard(0xD50) and c:IsType(TYPE_MONSTER)
 end
 function s.revtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then

@@ -1,6 +1,7 @@
 -- 黑龙的过往
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -34,10 +35,10 @@ function s.initial_effect(c)
 end
 
 function s.fdfilter(c,tp)
-	return c:IsFacedown() and c:IsControler(tp) and c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsFacedown() and c:IsControler(tp) and c:IsType(TYPE_MONSTER) and isroot(c)
 end
 function s.thfilter(c)
-	return aux.IsCodeListed(c,CODE_ROOT) and c:IsAbleToHand()
+	return isroot(c) and c:IsAbleToHand()
 end
 function s.turnfilter(c)
 	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and not c:IsType(TYPE_TOKEN) and not c:IsType(TYPE_LINK)

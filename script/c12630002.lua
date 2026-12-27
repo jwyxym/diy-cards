@@ -5,11 +5,13 @@ local s,id,o=GetID()
 local SET_ALGO_STARS=0x01C1
 
 function s.initial_effect(c)
+    --永续陷阱激活
     local e1=Effect.CreateEffect(c)
     e1:SetType(EFFECT_TYPE_ACTIVATE)
     e1:SetCode(EVENT_FREE_CHAIN)
     c:RegisterEffect(e1)
     
+    --①：自己魔陷区域表侧表示卡不会被效果破坏
     local e2=Effect.CreateEffect(c)
     e2:SetType(EFFECT_TYPE_FIELD)
     e2:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
@@ -19,9 +21,10 @@ function s.initial_effect(c)
     e2:SetValue(1)
     c:RegisterEffect(e2)
     
+    --②：把1张手卡除外才能发动。这张卡变成效果怪兽特殊召唤。
     local e3=Effect.CreateEffect(c)
     e3:SetDescription(aux.Stringid(id,0))
-    e3:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_SEARCH+CATEGORY_TOHAND)
+    e3:SetCategory(CATEGORY_SPECIAL_SUMMON)
     e3:SetType(EFFECT_TYPE_QUICK_O)
     e3:SetRange(LOCATION_SZONE)
     e3:SetCode(EVENT_FREE_CHAIN)
@@ -32,6 +35,7 @@ function s.initial_effect(c)
     e3:SetOperation(s.spop)
     c:RegisterEffect(e3)
     
+    --怪兽效果：放置回魔陷区
     local e4=Effect.CreateEffect(c)
     e4:SetDescription(aux.Stringid(id,1))
     e4:SetType(EFFECT_TYPE_QUICK_O)
@@ -49,15 +53,13 @@ function s.indestg(e,c)
     return c:IsFaceup()
 end
 
---===============================================================================
--- ②效果：Cost（除外1张手卡，适配圣枪检测）
---===============================================================================
 function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
-    if chk==0 then 
-        if Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)<=0 then return false end
-        if Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_REMOVE) then return false end
-        if Duel.IsPlayerAffectedByEffect(1-tp,EFFECT_CANNOT_REMOVE) then return false end
-        return true
+    if chk==0 then
+        return Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)>0
+            and Duel.IsPlayerCanRemove(tp)
+    end
+    if not Duel.IsPlayerCanRemove(tp) then
+        return false
     end
     local g=Duel.GetFieldGroup(tp,LOCATION_HAND,0):Select(tp,1,1,nil)
     if #g>0 then
@@ -92,6 +94,7 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
     c:AddMonsterAttribute(TYPE_EFFECT+TYPE_TRAP)
     
     if Duel.SpecialSummon(c,SUMMON_VALUE_SELF,tp,tp,true,false,POS_FACEUP)~=0 then
+        --自己的「阿尔戈☆群星」怪兽除外中的场合，可以再放置1张永续陷阱
         if Duel.IsExistingMatchingCard(s.exfilter,tp,LOCATION_REMOVED,0,1,nil) then
             local g=Duel.GetMatchingGroup(s.setfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,nil)
             if #g>0 and Duel.GetLocationCount(tp,LOCATION_SZONE)>0 and Duel.SelectYesNo(tp,aux.Stringid(id,2)) then

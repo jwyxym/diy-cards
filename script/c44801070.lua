@@ -1,6 +1,7 @@
 -- 翱翔天际的黑龙 费洛勒
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	c:EnableReviveLimit()
@@ -64,11 +65,13 @@ function s.tkop(e,tp,eg,ep,ev,re,r,rp)
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_CANNOT_BE_SYNCHRO_MATERIAL)
+	e1:SetValue(1)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 	tok:RegisterEffect(e1)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_CANNOT_BE_LINK_MATERIAL)
+	e2:SetValue(1)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 	tok:RegisterEffect(e2)
 	-- 直到下个回合结束时，记述怪兽不能成为对方效果对象
@@ -83,7 +86,7 @@ function s.tkop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e3,tp)
 end
 function s.tgfilter(e,c)
-	return c:IsFaceup() and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsFaceup() and isroot(c)
 end
 
 function s.negcon(e,tp,eg,ep,ev,re,r,rp)

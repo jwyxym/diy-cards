@@ -1,6 +1,7 @@
 -- 黑龙的觉醒
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -53,7 +54,7 @@ end
 
 -- ②
 function s.ssfilter(c,e,tp)
-	return c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_MONSTER) and isroot(c)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 function s.sstg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -97,18 +98,18 @@ function s.fusmat(c)
 	return c:IsType(TYPE_MONSTER) and c:IsAbleToRemove()
 end
 function s.fusfilter(c,e,tp,mg,chkf)
-	return c:IsType(TYPE_FUSION) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_FUSION) and isroot(c)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)
 		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 		and c:CheckFusionMaterial(mg,nil,chkf)
 end
 function s.synall(c,e,tp,reach)
-	return c:IsType(TYPE_SYNCHRO) and aux.IsCodeListed(c,CODE_ROOT) and reach[c:GetLevel()]
+	return c:IsType(TYPE_SYNCHRO) and isroot(c) and reach[c:GetLevel()]
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_SYNCHRO,tp,false,false)
 		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end
 function s.synfilter(c,e,tp,lv)
-	return c:IsType(TYPE_SYNCHRO) and aux.IsCodeListed(c,CODE_ROOT) and c:GetLevel()==lv
+	return c:IsType(TYPE_SYNCHRO) and isroot(c) and c:GetLevel()==lv
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_SYNCHRO,tp,false,false)
 		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 end

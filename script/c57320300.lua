@@ -11,7 +11,7 @@ function s.initial_effect(c)
 	e0:SetRange(LOCATION_EXTRA)
 	e0:SetCondition(s.SynMixCondition(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
 	e0:SetTarget(s.SynMixTarget(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
-	e0:SetOperation(Auxiliary.SynMixOperation(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
+	e0:SetOperation(aux.SynMixOperation(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
 	e0:SetValue(SUMMON_TYPE_SYNCHRO)
 	c:RegisterEffect(e0)
 	--衍生物

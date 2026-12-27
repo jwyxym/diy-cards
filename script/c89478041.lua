@@ -18,16 +18,18 @@ function s.initial_effect(c)
 	e2:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_RECOVER)
 	e2:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
 	e2:SetCode(EVENT_SPSUMMON_SUCCESS)
-	e2:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_CARD_TARGET)
+	e2:SetProperty(EFFECT_FLAG_CARD_TARGET)
+	e2:SetCountLimit(1,id)
+	e2:SetCondition(s.condition1)
 	e2:SetTarget(s.target1)
 	e2:SetOperation(s.operation1)
 	c:RegisterEffect(e2)
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(id,2))
+	e3:SetCategory(CATEGORY_SPECIAL_SUMMON)
 	e3:SetType(EFFECT_TYPE_IGNITION)
 	e3:SetRange(LOCATION_MZONE)
-	e3:SetCountLimit(1,id)
-	e3:SetCost(s.cost)
+	e3:SetCountLimit(1,id+o)
 	e3:SetTarget(s.target2)
 	e3:SetOperation(s.operation3)
 	c:RegisterEffect(e3)
@@ -36,7 +38,7 @@ function s.initial_effect(c)
 	e4:SetCategory(CATEGORY_TODECK+CATEGORY_SPECIAL_SUMMON+CATEGORY_FUSION_SUMMON)
 	e4:SetType(EFFECT_TYPE_IGNITION)
 	e4:SetRange(LOCATION_GRAVE)
-	e4:SetCountLimit(1,id+o)
+	e4:SetCountLimit(1,id+o*2)
 	e4:SetTarget(s.target3)
 	e4:SetOperation(s.operation4)
 	c:RegisterEffect(e4)
@@ -68,34 +70,33 @@ function s.operation0(e,tp,eg,ep,ev,re,r,rp,c)
 	Duel.SendtoGrave(g,REASON_SPSUMMON)
 	g:DeleteGroup()
 end
+function s.condition1(e,tp,eg,ep,ev,re,r,rp)
+	return e:GetHandler():IsSummonLocation(LOCATION_EXTRA)
+end
 function s.filter1(c)
 	return c:IsType(TYPE_TUNER) and c:GetDefense()>0
 end
 function s.target1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	if chkc then return chkc:IsLocation(LOCATION_GRAVE) and s.filter1(chkc) end
-	if chk==0 then return Duel.IsExistingTarget(s.filter1,tp,LOCATION_GRAVE,LOCATION_GRAVE,1,nil) end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
-	local g=Duel.SelectTarget(tp,s.filter1,tp,LOCATION_GRAVE,LOCATION_GRAVE,1,1,nil)
-	local ono=g:GetFirst():GetDefense()/2
-	Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,ono)
+	if chk==0 then return Duel.IsExistingMatchingCard(s.filter1,tp,LOCATION_GRAVE,LOCATION_GRAVE,1,nil) end
+	local g=Duel.GetMatchingGroup(s.filter1,tp,LOCATION_GRAVE,LOCATION_GRAVE,nil)
+	local tg=g:GetMaxGroup(Card.GetDefense)
+	local oco=tg:GetFirst():GetDefense()/2
+	Duel.SetOperationInfo(0,CATEGORY_RECOVER,nil,0,tp,oco)
 end
 function s.operation1(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	local tc=Duel.GetFirstTarget()
-	if tc:IsRelateToEffect(e) then
-		local oco=tc:GetDefense()/2
+	local g=Duel.GetMatchingGroup(s.filter1,tp,LOCATION_GRAVE,LOCATION_GRAVE,nil)
+	if #g>0 then
+		local tg=g:GetMaxGroup(Card.GetDefense)
+		local oco=tg:GetFirst():GetDefense()/2
 		Duel.Recover(tp,oco,REASON_EFFECT)
-		local e1=Effect.CreateEffect(c)
+		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		e1:SetValue(oco)
 		c:RegisterEffect(e1)
 	end
-end
-function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	e:SetLabel(100)
-	if chk==0 then return true end
 end
 function s.filter2(c)
 	return c:IsLevel(8) and c:IsType(TYPE_TUNER) and c:IsFaceup() and c:IsAbleToRemoveAsCost()
@@ -114,12 +115,7 @@ end
 function s.target2(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	local g=Duel.GetMatchingGroup(s.filter2,tp,LOCATION_MZONE,0,nil)
-	if chk==0 then
-		if e:GetLabel()~=100 then return false end
-		e:SetLabel(0)
-		return #g>0 and g:CheckSubGroup(s.check2,2,2,e,tp)
-	end
-	e:SetLabel(0)
+	if chk==0 then return e:IsCostChecked() and #g>0 and g:CheckSubGroup(s.check2,2,2,e,tp) end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
 	local sg=g:SelectSubGroup(tp,s.check2,false,2,2,e,tp)
 	if Duel.Remove(sg,0,REASON_EFFECT+REASON_TEMPORARY)>0 and sg:IsExists(Card.IsLocation,1,nil,LOCATION_REMOVED) then

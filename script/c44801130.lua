@@ -1,6 +1,7 @@
 -- 黑龙的挣脱
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -24,7 +25,9 @@ function s.initial_effect(c)
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,1))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_POSITION)
-	e2:SetType(EFFECT_TYPE_IGNITION)
+	e2:SetType(EFFECT_TYPE_QUICK_O)
+	e2:SetCode(EVENT_FREE_CHAIN)
+	e2:SetHintTiming(0,TIMINGS_CHECK_MONSTER)
 	e2:SetRange(LOCATION_GRAVE)
 	e2:SetCountLimit(1,id+1)
 	e2:SetCost(s.gycost)
@@ -34,7 +37,7 @@ function s.initial_effect(c)
 end
 
 function s.spfilter(c,e,tp)
-	return c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_MONSTER) and isroot(c)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 function s.spfilter_fd(c,e,tp)
@@ -54,7 +57,9 @@ function s.op(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.spfilter_fd,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()==0 then return end
 	local tc=g:GetFirst()
-	Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
+	if Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)>0 then
+		Duel.ConfirmCards(1-tp,tc)
+	end
 	if tc:IsCode(CODE_ROOT)
 		and Duel.IsExistingMatchingCard(s.tgfilter,tp,LOCATION_DECK,0,1,nil)
 		and Duel.SelectYesNo(tp,aux.Stringid(id,5)) then
@@ -67,7 +72,7 @@ function s.op(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function s.tgfilter(c)
-	return c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT) and c:IsAbleToGrave()
+	return c:IsType(TYPE_MONSTER) and isroot(c) and c:IsAbleToGrave()
 end
 
 function s.regflag(e,tp,eg,ep,ev,re,r,rp)

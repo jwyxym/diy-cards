@@ -64,10 +64,13 @@ function s.tgop(e,tp,eg,ep,ev,re,r,rp)
     local tc=Duel.GetFirstTarget()
     if tc and tc:IsRelateToEffect(e) then
         local e1=Effect.CreateEffect(e:GetHandler())
+        e1:SetDescription(aux.Stringid(id,15))
         e1:SetType(EFFECT_TYPE_SINGLE)
         e1:SetCode(EFFECT_ADD_SETCODE)
+        e1:SetProperty(EFFECT_FLAG_CLIENT_HINT+EFFECT_FLAG_SINGLE_RANGE)
+        e1:SetRange(LOCATION_MZONE+LOCATION_SZONE)
         e1:SetValue(0x916)
-        e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+        e1:SetReset(RESET_PHASE+PHASE_END)
         tc:RegisterEffect(e1)
     end
 end

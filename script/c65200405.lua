@@ -50,10 +50,17 @@ function s.initial_effect(c)
 	c:RegisterEffect(e5)
 end
 function s.lalafilter(c,fc,sub,mg,sg)
-	return c:IsSetCard(0x34a) and c:IsType(TYPE_MONSTER)
+	return c:IsType(TYPE_MONSTER) and (c:IsSetCard(0x34a) or c:IsSetCard(0x33a)
+		or c:IsCode(65200400) or c:IsCode(65200405) or c:IsCode(65200410))
 end
+local LISTED_CODES={65200405,65200410,65200430,65200435,65200425,65200420}
 function s.glutfilter(c,fc,sub,mg,sg)
-	return (c:IsCode(65200400) or aux.IsCodeListed(c,65200400)) and c:IsType(TYPE_MONSTER)
+	if not c:IsType(TYPE_MONSTER) then return false end
+	if c:IsCode(65200400) or aux.IsCodeListed(c,65200400) then return true end
+	for _,code in ipairs(LISTED_CODES) do
+		if c:IsCode(code) or c:GetOriginalCode()==code then return true end
+	end
+	return false
 end
 function s.descost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.GetCounter(tp,1,0,COUNTER_EARTH)>=1 end
@@ -81,8 +88,16 @@ function s.fuscost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.GetCounter(tp,1,0,COUNTER_EARTH)>=1 end
 	Duel.RemoveCounter(tp,1,0,COUNTER_EARTH,1,REASON_COST)
 end
+function s.is_listed_fusion(c)
+	if not c:IsType(TYPE_FUSION) then return false end
+	if aux.IsCodeListed(c,65200400) then return true end
+	for _,code in ipairs(LISTED_CODES) do
+		if c:IsCode(code) or c:GetOriginalCode()==code then return true end
+	end
+	return false
+end
 function s.fusfilter(c,e,tp,mg)
-	return c:IsType(TYPE_FUSION) and aux.IsCodeListed(c,65200400)
+	return s.is_listed_fusion(c)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false) and c:CheckFusionMaterial(mg,nil,tp)
 end
 function s.fustg(e,tp,eg,ep,ev,re,r,rp,chk)

@@ -83,11 +83,12 @@ end
 -- ==================== ② ====================
 
 function s.negcon(e,tp,eg,ep,ev,re,r,rp)
-	-- 怪兽效果 / 灵摆怪兽卡的灵摆效果（灵摆效果的 ActiveType 是 TYPE_PENDULUM+TYPE_SPELL）
-	local at=re:GetActiveType()
+	local rc=re:GetHandler()
 	if not Duel.IsChainDisablable(ev) then return false end
-	if at & TYPE_MONSTER == TYPE_MONSTER then return true end
-	return at & TYPE_PENDULUM == TYPE_PENDULUM
+	-- 自己的卡的效果
+	if rp==tp then return true end
+	-- 对方的灵摆怪兽的怪兽效果 / 灵摆效果
+	return rc:IsType(TYPE_PENDULUM)
 end
 
 function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -105,10 +106,9 @@ function s.negfilter(c)
 end
 
 function s.negop(e,tp,eg,ep,ev,re,r,rp)
-	local rc=re:GetHandler()
+	local own = re:GetHandler():IsControler(tp)
 	if not Duel.NegateEffect(ev) then return end
-	if not rc:IsRelateToEffect(re) then return end
-	if not rc:IsControler(tp) then return end
+	if not own then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
 	local g=Duel.SelectMatchingCard(tp,s.negfilter,tp,LOCATION_DECK+LOCATION_EXTRA,0,1,1,nil)
 	if g:GetCount()>0 then

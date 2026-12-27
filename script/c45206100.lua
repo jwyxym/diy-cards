@@ -80,6 +80,8 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
 	if #g==0 then return end
 	local tc=g:GetFirst()
+	-- 「是不是自己场上的卡」必须在破坏/无效之前判定（卡离场后控制者会变回持有者）
+	local mine=tc:IsControler(tp)
 	if opt==0 then
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -94,7 +96,7 @@ function s.disop(e,tp,eg,ep,ev,re,r,rp)
 	else
 		Duel.Destroy(tc,REASON_EFFECT)
 	end
-	if tc:IsControler(tp) then
+	if mine then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
 		local sg=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.thfilter2),tp,LOCATION_DECK,0,1,1,nil)
 		if #sg>0 then

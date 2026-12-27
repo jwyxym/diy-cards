@@ -1,6 +1,7 @@
 -- 狩猎龙族的勇士
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -120,7 +121,7 @@ function s.fmg(e,tp)
 	return mg
 end
 function s.ffilter(c,e,tp,mg,chkf)
-	return c:IsType(TYPE_FUSION) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_FUSION) and isroot(c)
 		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_FUSION,tp,false,false)
 		and Duel.GetLocationCountFromEx(tp,tp,nil,c)>0
 		and c:CheckFusionMaterial(mg,nil,chkf)

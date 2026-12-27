@@ -3,12 +3,13 @@
 -- 速攻魔法卡
 local s,id=GetID()
 function s.initial_effect(c)
-    -- 卡片的发动（包含①的处理）
+    -- 卡的发动（包含①的处理）
     local e1=Effect.CreateEffect(c)
     e1:SetDescription(aux.Stringid(id,0))
-    e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOHAND+CATEGORY_SEARCH)
+    e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOHAND+CATEGORY_SEARCH+CATEGORY_DRAW)
     e1:SetType(EFFECT_TYPE_ACTIVATE)
     e1:SetCode(EVENT_FREE_CHAIN)
+    e1:SetProperty(EFFECT_FLAG_CARD_TARGET)
     e1:SetTarget(s.target)
     e1:SetOperation(s.activate)
     c:RegisterEffect(e1)
@@ -43,14 +44,20 @@ function s.thfilter(c)
 end
 
 -- ① 目标检查（选择效果）
-function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
-    -- 检查选项1：墓地·除外有可特召怪兽，且有同调目标
+function s.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+    if chkc then
+        return chkc:IsLocation(LOCATION_GRAVE+LOCATION_REMOVED)
+            and chkc:IsControler(tp) and s.spfilter(chkc,e,tp)
+    end
+
+    -- 选项1：墓地·除外有可特召的「千早爱音」怪兽，且该选项本回合未使用过
     local b1 = Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,e,tp)
-            and Duel.IsExistingMatchingCard(s.synfilter,tp,LOCATION_EXTRA,0,1,nil,tp)
             and Duel.GetFlagEffect(tp,id+1)==0
-    -- 检查选项2：卡组有可检索怪兽
+
+    -- 选项2：卡组有可检索怪兽，且可以支付一半基本分，且该选项本回合未使用过
     local b2 = Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil)
             and Duel.GetFlagEffect(tp,id+2)==0
+            and Duel.CheckLPCost(tp, math.ceil(Duel.GetLP(tp)/2))
 
     if chk==0 then return b1 or b2 end
 
@@ -66,7 +73,10 @@ function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 
     if sel == 1 then
         Duel.RegisterFlagEffect(tp,id+1,RESET_PHASE+PHASE_END,0,1)
-        Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE+LOCATION_REMOVED)
+        -- 选项1取对象
+        Duel.Hint(HINT_SELECTMSG, tp, HINTMSG_SPSUMMON)
+        local g = Duel.SelectTarget(tp, s.spfilter, tp, LOCATION_GRAVE+LOCATION_REMOVED, 0, 1, 1, nil, e, tp)
+        Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,g,1,0,0)
     else
         Duel.RegisterFlagEffect(tp,id+2,RESET_PHASE+PHASE_END,0,1)
         Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
@@ -77,33 +87,31 @@ end
 function s.activate(e,tp,eg,ep,ev,re,r,rp)
     local sel=e:GetLabel()
     if sel == 1 then
-        -- 处理特召
-        Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-        local g=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,1,nil,e,tp)
-        local tc=g:GetFirst()
-        if tc and Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)>0 then
-            -- 之后，可以支付一半基本分，进行同调召唤
-            if Duel.CheckLPCost(tp,math.ceil(Duel.GetLP(tp)/2)) 
-                and Duel.IsExistingMatchingCard(s.synfilter,tp,LOCATION_EXTRA,0,1,nil,tp)
-                and Duel.SelectYesNo(tp,aux.Stringid(id,4)) then
-                
-                Duel.PayLPCost(tp,math.ceil(Duel.GetLP(tp)/2))
-                Duel.BreakEffect()
-                
-                Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-                local sg=Duel.SelectMatchingCard(tp,s.synfilter,tp,LOCATION_EXTRA,0,1,1,nil,tp)
-                local sc=sg:GetFirst()
-                if sc then
-                    Duel.SynchroSummon(tp,sc,nil)
-                end
+        -- 取出对象并特殊召唤
+        local tc = Duel.GetFirstTarget()
+        if tc and tc:IsRelateToEffect(e) then
+            Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
+        end
+
+        -- 特殊召唤后，再检查是否可以支付一半基本分进行同调召唤
+        if Duel.IsExistingMatchingCard(s.synfilter,tp,LOCATION_EXTRA,0,1,nil,tp)
+            and Duel.CheckLPCost(tp,math.ceil(Duel.GetLP(tp)/2))
+            and Duel.SelectYesNo(tp,aux.Stringid(id,4)) then
+            Duel.PayLPCost(tp,math.ceil(Duel.GetLP(tp)/2))
+            Duel.BreakEffect()
+            
+            Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+            local sg=Duel.SelectMatchingCard(tp,s.synfilter,tp,LOCATION_EXTRA,0,1,1,nil,tp)
+            local sc=sg:GetFirst()
+            if sc then
+                Duel.SynchroSummon(tp,sc,nil)
             end
         end
     else
-        -- 支付一半基本分
+        -- 选项2：支付一半基本分，检索怪兽
         if not Duel.CheckLPCost(tp,math.ceil(Duel.GetLP(tp)/2)) then return end
         Duel.PayLPCost(tp,math.ceil(Duel.GetLP(tp)/2))
         
-        -- 检索
         Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
         local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
         if #g>0 then
@@ -127,10 +135,7 @@ end
 
 -- ② 操作：丢弃1张手卡，此卡回到手卡
 function s.retop(e,tp,eg,ep,ev,re,r,rp)
-    -- 丢弃1张手卡（选发时强制）
     Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_EFFECT+REASON_DISCARD)
-    
-    -- 这张卡回到手卡
     local c=e:GetHandler()
     if c:IsRelateToEffect(e) then
         Duel.SendtoHand(c,nil,REASON_EFFECT)

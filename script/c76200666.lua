@@ -14,21 +14,18 @@ function cm.initial_effect(c)
 	e1:SetTarget(cm.dbtg)
 	e1:SetOperation(cm.dbop)
 	c:RegisterEffect(e1)
-	--atkdown
-	local e8=Effect.CreateEffect(c)
-	e8:SetDescription(aux.Stringid(m,1))
-	e8:SetCategory(CATEGORY_ATKCHANGE)
-	e8:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
-	e8:SetRange(LOCATION_HAND)
-	e8:SetCode(EVENT_SUMMON_SUCCESS)
-	e8:SetCountLimit(1,m+1)
-	e8:SetCost(cm.cost)
-	e8:SetTarget(cm.atktg)
-	e8:SetOperation(cm.atkop)
-	c:RegisterEffect(e8)
-	local e9=e8:Clone()
-	e9:SetCode(EVENT_SPSUMMON_SUCCESS)
-	c:RegisterEffect(e9)
+	--atk
+	local e2=Effect.CreateEffect(c)
+	e2:SetDescription(aux.Stringid(m,0))
+	e2:SetCategory(CATEGORY_ATKCHANGE)
+	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
+	e2:SetCode(EVENT_BATTLE_CONFIRM)
+	e2:SetRange(LOCATION_HAND)
+	e2:SetCountLimit(1,m+1)
+	e2:SetCondition(cm.atkcon)
+	e2:SetCost(cm.cost)
+	e2:SetOperation(cm.atkop)
+	c:RegisterEffect(e2)
 end
 function cm.dbcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsAbleToEnterBP()
@@ -58,33 +55,30 @@ function cm.dbop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Destroy(c,REASON_EFFECT)
 	end
 end
+function cm.atkcon(e,tp,eg,ep,ev,re,r,rp)
+	local a=Duel.GetAttacker()
+	local d=a:GetBattleTarget()
+	if a:IsControler(1-tp) then a,d=d,a end
+	return a and a:IsFaceup() and a:IsRelateToBattle()
+		and d and d:IsFaceup() and d:IsRelateToBattle()
+		and d:GetAttack()>0 and a:GetControler()~=d:GetControler()
+end
 function cm.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsDiscardable() end
 	Duel.SendtoGrave(e:GetHandler(),REASON_COST+REASON_DISCARD)
 end
-function cm.atkfilter(c,tp)
-	return c:IsControler(tp) and c:IsType(TYPE_MONSTER)
-end
-function cm.atktg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return eg:IsExists(cm.atkfilter,1,e:GetHandler(),1-tp) end
-	local g=eg:Filter(cm.atkfilter,e:GetHandler(),1-tp)
-	Duel.SetTargetCard(g)
-end
 function cm.atkop(e,tp,eg,ep,ev,re,r,rp)
-	local g=Duel.GetTargetsRelateToChain():Filter(Card.IsFaceup,nil)
-	local dg=Group.CreateGroup()
-	local c=e:GetHandler()
-	local tc=g:GetFirst()
-	while tc do
-		local preatk=tc:GetAttack()
-		local e1=Effect.CreateEffect(c)
+	local a=Duel.GetAttacker()
+	local d=a:GetBattleTarget()
+	if a:IsControler(1-tp) then a,d=d,a end
+	if e:GetHandler():IsRelateToEffect(e)
+		and a:IsFaceup() and a:IsRelateToBattle()
+		and d:IsFaceup() and d:IsRelateToBattle() then
+		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
-		e1:SetValue(-1800)
-		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-		tc:RegisterEffect(e1)
-		if preatk~=0 and tc:IsAttack(0) then dg:AddCard(tc) end
-		tc=g:GetNext()
+		e1:SetValue(d:GetAttack())
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_DAMAGE_CAL)
+		a:RegisterEffect(e1)
 	end
-	Duel.Destroy(dg,REASON_EFFECT)
 end

@@ -1,6 +1,7 @@
 -- 寄心于黑龙的少女
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -61,7 +62,7 @@ end
 
 -- ①
 function s.fdindex(c)
-	return c:IsFacedown() and c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsFacedown() and c:IsType(TYPE_MONSTER) and isroot(c)
 end
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
@@ -101,7 +102,7 @@ function s.xtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
 end
 function s.xfilter2(c,e,tp,mg)
-	return c:IsType(TYPE_XYZ) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_XYZ) and isroot(c)
 		and c:IsXyzSummonable(mg,2,2)
 		and Duel.GetLocationCountFromEx(tp,tp,mg,c)>0
 end

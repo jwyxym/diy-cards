@@ -1,6 +1,7 @@
 -- 黑龙的本源
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -62,7 +63,7 @@ function s.reglimit(tp,c)
 end
 
 function s.thfilter(c)
-	return c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT) and c:IsAbleToHand()
+	return c:IsType(TYPE_MONSTER) and isroot(c) and c:IsAbleToHand()
 end
 function s.fltg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil) end
@@ -93,7 +94,7 @@ function s.gytg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function s.gyop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if c:IsRelateToEffect(e) then
-		Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
+	if c:IsRelateToEffect(e) and Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)>0 then
+		Duel.ConfirmCards(1-tp,c)
 	end
 end

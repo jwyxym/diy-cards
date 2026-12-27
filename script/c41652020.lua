@@ -2,294 +2,144 @@
 local s,id,o=GetID()
 function s.initial_effect(c)
 	aux.AddCodeList(c,41652000)
-	--effect
-	local e0=Effect.CreateEffect(c)
-	e0:SetDescription(aux.Stringid(id,0))
-	e0:SetCategory(CATEGORY_SUMMON)
-	e0:SetType(EFFECT_TYPE_QUICK_O)
-	e0:SetCode(EVENT_FREE_CHAIN)
-	e0:SetRange(LOCATION_HAND)
-	e0:SetCountLimit(2,id)
-	e0:SetCost(s.effcost)
-	e0:SetTarget(s.efftg)
-	e0:SetOperation(s.effop)
-	c:RegisterEffect(e0)
-	local e1=e0:Clone()
-	e1:SetRange(LOCATION_MZONE)
-	e1:SetCost(s.effcost2)
-	e1:SetTarget(s.efftg2)
-	e1:SetOperation(s.effop2)
+	-- ①：双方回合，确认自己手卡·场上·墓地的这张卡和其他1张有「伟大之作」的卡名记述的卡才能发动
+	local e1=Effect.CreateEffect(c)
+	e1:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_DESTROY+CATEGORY_TOHAND+CATEGORY_REMOVE)
+	e1:SetType(EFFECT_TYPE_QUICK_O)
+	e1:SetCode(EVENT_FREE_CHAIN)
+	e1:SetRange(LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE)
+	e1:SetCountLimit(2,id)
+	e1:SetCost(s.effcost)
+	e1:SetTarget(s.efftg)
+	e1:SetOperation(s.effop)
 	c:RegisterEffect(e1)
-	local e2=e0:Clone()
-	e2:SetRange(LOCATION_GRAVE)
-	e2:SetCost(s.effcost2)
-	e2:SetTarget(s.efftg2)
-	e2:SetOperation(s.effop3)
-	c:RegisterEffect(e2)
+	-- 同调召唤「赫尔墨斯之鸟」时，可以把此卡当作调整使用
+	local eT=Effect.CreateEffect(c)
+	eT:SetType(EFFECT_TYPE_SINGLE)
+	eT:SetCode(EFFECT_TUNER)
+	eT:SetValue(s.tunerval)
+	c:RegisterEffect(eT)
 end
-function s.cfilter(c)
-	return aux.IsCodeOrListed(c,41652000) and c:IsType(TYPE_MONSTER)
+function s.tunerval(e,sc)
+	return sc and sc:IsCode(41652032) and e:GetHandler():IsControler(sc:GetControler())
+end
+function s.listed(c)
+	return aux.IsCodeOrListed(c,41652000)
+end
+function s.cfilter(c,tp,ex)
+	return c~=ex and s.listed(c) and c:IsControler(tp)
+		and c:IsLocation(LOCATION_HAND+LOCATION_ONFIELD+LOCATION_PZONE+LOCATION_GRAVE)
 end
 function s.effcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	local g=Duel.GetMatchingGroup(s.cfilter,tp,LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE,0,c,tp)
+	if chk==0 then
+		local g=Duel.GetMatchingGroup(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_PZONE+LOCATION_GRAVE,0,nil,tp,c)
+		if g:GetCount()>0 then return true end
+		return Duel.IsPlayerAffectedByEffect(tp,41652045) and Duel.GetDecktopGroup(1-tp,1):GetCount()>0
+	end
+	local g=Duel.GetMatchingGroup(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD+LOCATION_PZONE+LOCATION_GRAVE,0,nil,tp,c)
 	if Duel.IsPlayerAffectedByEffect(tp,41652045) then
-		local cg=Duel.GetDecktopGroup(1-tp,1)
-		g:Merge(cg)
+		local dg=Duel.GetDecktopGroup(1-tp,1)
+		if dg:GetCount()>0 then g:Merge(dg) end
 	end
-	if chk==0 then return g:GetCount()>0 and Duel.GetFlagEffect(tp,id+1000)==0 end
+	if g:GetCount()==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)
-	local tc=g:Select(tp,1,1,c):GetFirst()
-	local cg=Group.CreateGroup()
-	if tc:IsLocation(LOCATION_HAND) then
-		cg:AddCard(tc)
-		cg:AddCard(c)
-		Duel.ConfirmCards(1-tp,cg)
-		e:SetLabel(0)
-	elseif tc:IsLocation(LOCATION_ONFIELD) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		e:SetLabel(1)
-	elseif tc:IsLocation(LOCATION_GRAVE) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		e:SetLabel(2)
-	elseif tc:IsLocation(LOCATION_DECK) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		Duel.DisableShuffleCheck()
-		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
-		e:SetLabel(3)
+	local tc=g:Select(tp,1,1,nil):GetFirst()
+	if not tc then return end
+	local sg=Group.CreateGroup()
+	sg:AddCard(c)
+	sg:AddCard(tc)
+	local hg=sg:Filter(Card.IsLocation,nil,LOCATION_HAND)
+	if hg:GetCount()>0 then
+		Duel.ConfirmCards(1-tp,hg)
+		Duel.ShuffleHand(tp)
 	end
-	tc:CreateEffectRelation(e)
-	e:SetLabelObject(tc)
-	Duel.ShuffleHand(tp)
-	Duel.RegisterFlagEffect(tp,id+1000,RESET_CHAIN,0,1)
+	local fg=sg:Filter(Card.IsLocation,nil,LOCATION_ONFIELD+LOCATION_PZONE):Filter(Card.IsFacedown,nil)
+	if fg:GetCount()>0 then Duel.ConfirmCards(1-tp,fg) end
+	local pg=sg:Filter(Card.IsLocation,nil,LOCATION_ONFIELD+LOCATION_PZONE+LOCATION_GRAVE)
+	if pg:GetCount()>0 then Duel.HintSelection(pg) end
+	for x in aux.Next(sg) do x:CreateEffectRelation(e) end
+	sg:KeepAlive()
+	e:SetLabelObject(sg)
 end
 function s.efftg(e,tp,eg,ep,ev,re,r,rp,chk)
-	local eff=e:GetLabel()
-	local c=e:GetHandler()
-	if chk==0 then return not e:GetHandler():IsStatus(STATUS_CHAINING) end
-	if eff==1 then
-		Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,nil,tp,LOCATION_EXTRA)
-	elseif eff==2 then
-		Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,nil,tp,LOCATION_GRAVE)
-	end
-	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,nil,tp,LOCATION_HAND)
+	if chk==0 then return true end
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,0,tp,LOCATION_HAND)
 end
-function s.thfilter(c)
-	return aux.IsCodeOrListed(c,41652000) and c:IsAbleToHand() and c:IsFaceup()
+function s.hspfilter(c,e,tp)
+	return c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP,tp)
 end
-function s.effop(e,tp,eg,ep,ev,re,r,rp)
-	local eff=e:GetLabel()
-	local sc=e:GetLabelObject()
-	local c=e:GetHandler()
-	Duel.SpecialSummonStep(c,0,tp,tp,false,false,POS_FACEUP)
+function s.disable(c,tc)
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_DISABLE)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-	c:RegisterEffect(e1,true)
+	tc:RegisterEffect(e1,true)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_DISABLE_EFFECT)
 	e2:SetValue(RESET_TURN_SET)
 	e2:SetReset(RESET_EVENT+RESETS_STANDARD)
-	c:RegisterEffect(e2,true)
-	Duel.SpecialSummonComplete()
-	if eff==0 then
-		Duel.SpecialSummonStep(sc,0,tp,tp,false,false,POS_FACEUP)
-		local e1=Effect.CreateEffect(c)
-		e1:SetType(EFFECT_TYPE_SINGLE)
-		e1:SetCode(EFFECT_DISABLE)
-		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-		sc:RegisterEffect(e1,true)
-		local e2=Effect.CreateEffect(c)
-		e2:SetType(EFFECT_TYPE_SINGLE)
-		e2:SetCode(EFFECT_DISABLE_EFFECT)
-		e2:SetValue(RESET_TURN_SET)
-		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
-		sc:RegisterEffect(e2,true)
-		Duel.SpecialSummonComplete()
-	elseif eff==1 then
-		if Duel.SendtoGrave(sc,REASON_EFFECT)~=0 and sc:IsLocation(LOCATION_GRAVE) then
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-			local tg=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_REMOVED,0,1,1,nil)
-			if #tg>0 then
-				Duel.SendtoHand(tg,nil,REASON_EFFECT)
-				Duel.ConfirmCards(1-tp,tg)
+	tc:RegisterEffect(e2,true)
+end
+function s.effop(e,tp,eg,ep,ev,re,r,rp)
+	local sg=e:GetLabelObject()
+	if not sg then return end
+	local c=e:GetHandler()
+	local handg=Group.CreateGroup()
+	local fieldg=Group.CreateGroup()
+	local otherg=Group.CreateGroup()
+	for tc in aux.Next(sg) do
+		if tc:IsRelateToEffect(e) then
+			if tc:IsLocation(LOCATION_HAND) then handg:AddCard(tc)
+			elseif tc:IsLocation(LOCATION_ONFIELD+LOCATION_PZONE) then fieldg:AddCard(tc)
+			elseif tc:IsLocation(LOCATION_GRAVE+LOCATION_DECK+LOCATION_REMOVED+LOCATION_EXTRA) then otherg:AddCard(tc)
 			end
 		end
-	elseif eff==2 then
-		Duel.Remove(sc,POS_FACEUP,REASON_EFFECT)
 	end
-end
-function s.effcost2(e,tp,eg,ep,ev,re,r,rp,chk)
-	local c=e:GetHandler()
-	local g=Duel.GetMatchingGroup(s.cfilter,tp,LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE,0,c,tp)
-	if Duel.IsPlayerAffectedByEffect(tp,41652045) then
-		local cg=Duel.GetDecktopGroup(1-tp,1)
-		g:Merge(cg)
+	-- 手卡：手卡确认的怪兽效果无效特殊召唤（写法参考25924653）
+	local hg=handg:Filter(s.hspfilter,nil,e,tp)
+	if hg:GetCount()>0 then
+		local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
+		local sumg=Group.CreateGroup()
+		for tc in aux.Next(hg) do
+			if ft<=0 then break end
+			if tc:IsRelateToEffect(e) and Duel.SpecialSummonStep(tc,0,tp,tp,false,false,POS_FACEUP) then
+				sumg:AddCard(tc)
+				ft=ft-1
+			end
+		end
+		if sumg:GetCount()>0 then
+			Duel.SpecialSummonComplete()
+			-- 只对实际留在场上的卡无效，避免特招被卷回时把手卡的卡无效
+			for tc in aux.Next(sumg) do
+				if tc:IsLocation(LOCATION_MZONE) then s.disable(c,tc) end
+			end
+		end
 	end
-	if chk==0 then return g:GetCount()>0 and Duel.GetFlagEffect(tp,id+1000)==0 end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)
-	local tc=g:Select(tp,1,1,c):GetFirst()
-	local cg=Group.CreateGroup()
-	if tc:IsLocation(LOCATION_HAND) then
-		cg:AddCard(tc)
-		Duel.ConfirmCards(1-tp,cg)
-		e:SetLabel(0)
-		Duel.ShuffleHand(tp)
-	elseif tc:IsLocation(LOCATION_ONFIELD) then
-		cg:AddCard(tc)
-		cg:AddCard(c)
-		Duel.HintSelection(cg)
-		e:SetLabel(1)
-	elseif tc:IsLocation(LOCATION_GRAVE) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		e:SetLabel(2)
-	elseif tc:IsLocation(LOCATION_DECK) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		Duel.DisableShuffleCheck()
-		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
-		e:SetLabel(3)
-	end
-	tc:CreateEffectRelation(e)
-	e:SetLabelObject(tc)
-	Duel.RegisterFlagEffect(tp,id+1000,RESET_CHAIN,0,1)
-end
-function s.efftg2(e,tp,eg,ep,ev,re,r,rp,chk)
-	local eff=e:GetLabel()
-	local c=e:GetHandler()
-	if chk==0 then return not e:GetHandler():IsStatus(STATUS_CHAINING) end
-	if eff==0 then
-		Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,nil,tp,LOCATION_HAND)
-	elseif eff==2 then
-		Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,nil,tp,LOCATION_GRAVE)
-	end
-	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,nil,tp,LOCATION_EXTRA)
-end
-function s.effop2(e,tp,eg,ep,ev,re,r,rp)
-	local eff=e:GetLabel()
-	local sc=e:GetLabelObject()
-	local c=e:GetHandler()
-	if eff==0 then
-		Duel.SpecialSummonStep(sc,0,tp,tp,false,false,POS_FACEUP)
-		local e1=Effect.CreateEffect(c)
-		e1:SetType(EFFECT_TYPE_SINGLE)
-		e1:SetCode(EFFECT_DISABLE)
-		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-		sc:RegisterEffect(e1,true)
-		local e2=Effect.CreateEffect(c)
-		e2:SetType(EFFECT_TYPE_SINGLE)
-		e2:SetCode(EFFECT_DISABLE_EFFECT)
-		e2:SetValue(RESET_TURN_SET)
-		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
-		sc:RegisterEffect(e2,true)
-		Duel.SpecialSummonComplete()
-	elseif eff==1 then
-		local ct=0
-		if Duel.SendtoGrave(c,REASON_EFFECT)~=0 and c:IsLocation(LOCATION_GRAVE) then ct=ct+1 end
-		if Duel.SendtoGrave(sc,REASON_EFFECT)~=0 and sc:IsLocation(LOCATION_GRAVE) then ct=ct+1 end
+	-- 场上：场上确认的卡破坏；成功破坏后，选自己那个数量的除外状态的有记述的卡回到手卡
+	if fieldg:GetCount()>0 then
+		local ct=Duel.Destroy(fieldg,REASON_EFFECT)
 		if ct>0 then
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-			local tg=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_REMOVED,0,1,2,nil)
-			if #tg>0 then
-				Duel.SendtoHand(tg,nil,REASON_EFFECT)
-				Duel.ConfirmCards(1-tp,tg)
-			end
-		end
-	elseif eff==2 then
-		Duel.Remove(sc,POS_FACEUP,REASON_EFFECT)
-	end
-	if eff~=1 then
-		if Duel.SendtoGrave(c,REASON_EFFECT)~=0 and c:IsLocation(LOCATION_GRAVE) then
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-			local tg=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_REMOVED,0,1,1,nil)
-			if #tg>0 then
-				Duel.SendtoHand(tg,nil,REASON_EFFECT)
-				Duel.ConfirmCards(1-tp,tg)
+			local rg=Duel.GetMatchingGroup(s.retfilter,tp,LOCATION_REMOVED,0,nil)
+			if rg:GetCount()>0 then
+				local sg=rg
+				if rg:GetCount()>ct then
+					Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOHAND)
+					sg=rg:Select(tp,ct,ct,nil)
+				end
+				if sg:GetCount()>0 then Duel.SendtoHand(sg,nil,REASON_EFFECT) end
 			end
 		end
 	end
-end
-function s.effcost3(e,tp,eg,ep,ev,re,r,rp,chk)
-	local c=e:GetHandler()
-	local g=Duel.GetMatchingGroup(s.cfilter,tp,LOCATION_HAND+LOCATION_MZONE+LOCATION_GRAVE,0,c,tp)
-	if Duel.IsPlayerAffectedByEffect(tp,41652045) then
-		local cg=Duel.GetDecktopGroup(1-tp,1)
-		g:Merge(cg)
-	end
-	if chk==0 then return g:GetCount()>0 end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CONFIRM)
-	local tc=g:Select(tp,1,1,c):GetFirst()
-	local cg=Group.CreateGroup()
-	if tc:IsLocation(LOCATION_HAND) then
-		cg:AddCard(tc)
-		Duel.ConfirmCards(1-tp,cg)
-		e:SetLabel(0)
-		Duel.ShuffleHand(tp)
-	elseif tc:IsLocation(LOCATION_ONFIELD) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		e:SetLabel(1)
-	elseif tc:IsLocation(LOCATION_GRAVE) then
-		cg:AddCard(tc)
-		cg:AddCard(c)
-		Duel.HintSelection(cg)
-		e:SetLabel(2)
-	elseif tc:IsLocation(LOCATION_DECK) then
-		cg:AddCard(tc)
-		Duel.HintSelection(cg)
-		Duel.DisableShuffleCheck()
-		Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)
-		e:SetLabel(3)
-	end
-	tc:CreateEffectRelation(e)
-	e:SetLabelObject(tc)
-end
-function s.efftg3(e,tp,eg,ep,ev,re,r,rp,chk)
-	local eff=e:GetLabel()
-	local c=e:GetHandler()
-	if chk==0 then return not e:GetHandler():IsStatus(STATUS_CHAINING) end
-	if eff==1 then
-		Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,nil,tp,LOCATION_EXTRA)
-	elseif eff==0 then
-		Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,nil,tp,LOCATION_HAND)
-	end
-	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,nil,tp,LOCATION_GRAVE)
-end
-function s.effop3(e,tp,eg,ep,ev,re,r,rp)
-	local eff=e:GetLabel()
-	local sc=e:GetLabelObject()
-	local c=e:GetHandler()
-	Duel.Remove(c,POS_FACEUP,REASON_EFFECT)
-	if eff==0 then
-		Duel.SpecialSummonStep(sc,0,tp,tp,false,false,POS_FACEUP)
-		local e1=Effect.CreateEffect(c)
-		e1:SetType(EFFECT_TYPE_SINGLE)
-		e1:SetCode(EFFECT_DISABLE)
-		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
-		sc:RegisterEffect(e1,true)
-		local e2=Effect.CreateEffect(c)
-		e2:SetType(EFFECT_TYPE_SINGLE)
-		e2:SetCode(EFFECT_DISABLE_EFFECT)
-		e2:SetValue(RESET_TURN_SET)
-		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
-		sc:RegisterEffect(e2,true)
-		Duel.SpecialSummonComplete()
-	elseif eff==1 then
-		if Duel.SendtoGrave(sc,REASON_EFFECT)~=0 and sc:IsLocation(LOCATION_GRAVE) then
-			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-			local tg=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_REMOVED,0,1,1,nil)
-			if #tg>0 then
-				Duel.SendtoHand(tg,nil,REASON_EFFECT)
-				Duel.ConfirmCards(1-tp,tg)
-			end
-		end
-	elseif eff==2 then
-		Duel.Remove(sc,POS_FACEUP,REASON_EFFECT)
+	-- 那以外：那些位置确认的卡除外
+	if otherg:GetCount()>0 then
+		local dg=otherg:Filter(Card.IsLocation,nil,LOCATION_DECK)
+		if dg:GetCount()>0 then Duel.DisableShuffleCheck() end
+		Duel.Remove(otherg,POS_FACEUP,REASON_EFFECT)
 	end
 end
+function s.retfilter(c)
+	return c:IsFaceup() and s.listed(c) and c:IsAbleToHand()
+end
+

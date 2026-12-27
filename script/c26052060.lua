@@ -4,8 +4,8 @@
 local s,id=GetID()
 function s.initial_effect(c)
     c:EnableReviveLimit()
-    -- 融合素材：「新星同盟」怪兽 + 暗属性怪兽
-    aux.AddFusionProcMix(c,true,true,s.fusfilter1,1,1,s.fusfilter2,1,1)
+    -- 【核心修复】改用 Fun2，完美兼容卡组融合
+    aux.AddFusionProcFun2(c,aux.FilterBoolFunction(Card.IsSetCard,0x902),aux.FilterBoolFunction(Card.IsAttribute,ATTRIBUTE_DARK),true)
 
     -- 规则上当作「新星同盟」卡使用
     local e0=Effect.CreateEffect(c)
@@ -39,9 +39,6 @@ function s.initial_effect(c)
     e2:SetOperation(s.tgop)
     c:RegisterEffect(e2)
 end
-
-function s.fusfilter1(c) return c:IsSetCard(0x902) end
-function s.fusfilter2(c) return c:IsAttribute(ATTRIBUTE_DARK) end
 
 function s.tgfilter(c) return c:IsAbleToDeck() end
 function s.tgtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)

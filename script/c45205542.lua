@@ -80,13 +80,26 @@ function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)
 	local g=Duel.SelectReleaseGroup(tp,nil,1,1,nil)
 	Duel.Release(g,REASON_COST)
+	-- 自己场上有「山铜结界」的场合，对方不能对应这个效果把卡的效果发动
+	if Duel.IsExistingMatchingCard(s.orifilter,tp,LOCATION_ONFIELD,0,1,nil) then
+		Duel.SetChainLimit(s.chainlm)
+	end
+end
+
+function s.orifilter(c)
+	return c:IsCode(48179391) and c:IsFaceup()
+end
+
+-- 连锁限制：只允许自己连锁，对方不能发动
+function s.chainlm(e,rp,tp)
+	return tp==rp
 end
 
 --① 目标
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
-		and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
+	-- 解放是cost，解放后必然空出格子，所以不检查怪兽区数量（满场也能发动）
+	if chk==0 then return c:IsCanBeSpecialSummoned(e,0,tp,false,false) end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,c,1,0,0)
 end
 

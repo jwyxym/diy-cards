@@ -5,6 +5,15 @@ function s.initial_effect(c)
 	c:EnableReviveLimit()
 	aux.AddSynchroProcedure(c,s.tunerfilter,aux.NonTuner(s.matfilter2),2,99)
 	
+	--从额外卡组只能同调召唤（防止红龙等无视条件特召）
+	local e0=Effect.CreateEffect(c)
+	e0:SetProperty(EFFECT_FLAG_SINGLE_RANGE+EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
+	e0:SetRange(LOCATION_EXTRA)
+	e0:SetValue(s.synlimit)
+	c:RegisterEffect(e0)
+	
 	--② 特殊召唤成功时：对方场上卡全破坏 + 原本攻击力合计伤害
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
@@ -49,6 +58,11 @@ function s.initial_effect(c)
 	e4:SetTarget(s.sptg)
 	e4:SetOperation(s.spop)
 	c:RegisterEffect(e4)
+end
+
+-- 从额外卡组只能同调召唤
+function s.synlimit(e,se,sp,st)
+	return (st&SUMMON_TYPE_SYNCHRO)==SUMMON_TYPE_SYNCHRO and not se
 end
 
 function s.tunerfilter(c)

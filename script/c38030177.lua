@@ -36,7 +36,7 @@ function c38030177.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.Release(g,REASON_COST)
 end
 function c38030177.thfilter(c)
-	return c:IsSetCard(0x6616) and c:IsAbleToHand()
+	return c:IsSetCard(0x9616) and c:IsAbleToHand()
 end
 function c38030177.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c38030177.thfilter,tp,LOCATION_DECK,0,1,nil) end

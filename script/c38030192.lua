@@ -59,7 +59,7 @@ function c38030192.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return eg:IsExists(c38030192.cfilter,1,nil,tp)-- and not eg:IsContains(e:GetHandler())
 end
 function c38030192.thfilter(c,chk)
-	return c:IsSetCard(0x6616) and c:IsAbleToHand() and (chk==0 or aux.NecroValleyFilter()(c))-- and c:IsFaceupEx() and c:IsType(TYPE_SPELL+TYPE_TRAP)
+	return c:IsSetCard(0x9616) and c:IsAbleToHand() and (chk==0 or aux.NecroValleyFilter()(c))-- and c:IsFaceupEx() and c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
 function c38030192.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c38030192.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil,0) end

@@ -1,6 +1,7 @@
 -- 黑龙与过往之影
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -43,7 +44,7 @@ end
 
 function s.linkmatfilter(c)
 	if c:IsFacedown() then
-		return aux.IsCodeListed(c,CODE_ROOT)
+		return isroot(c)
 	end
 	return c:IsType(TYPE_MONSTER) and c:IsAttribute(ATTRIBUTE_DARK)
 end
@@ -58,7 +59,7 @@ function s.atkcon(e,tp,eg,ep,ev,re,r,rp)
 	return mg and mg:IsExists(s.flipmatfilter,1,nil)
 end
 function s.flipmatfilter(c)
-	return c:IsType(TYPE_FLIP) and c:IsRace(RACE_DRAGON) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_FLIP) and c:IsRace(RACE_DRAGON) and isroot(c)
 end
 function s.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -78,7 +79,7 @@ end
 
 function s.setfilter(c)
 	return c:IsType(TYPE_CONTINUOUS) and c:IsType(TYPE_SPELL+TYPE_TRAP)
-		and aux.IsCodeListed(c,CODE_ROOT) and c:IsSSetable()
+		and isroot(c) and c:IsSSetable()
 end
 function s.sttg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_DECK+LOCATION_GRAVE,LOCATION_GRAVE,1,nil) end
@@ -89,7 +90,7 @@ function s.stop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_DECK+LOCATION_GRAVE,LOCATION_GRAVE,1,1,nil)
 	if g:GetCount()==0 then return end
 	local tc=g:GetFirst()
-	Duel.SSet(tp,tc)
+	if Duel.SSet(tp,tc)~=0 then Duel.ConfirmCards(1-tp,tc) end
 	if tc:IsType(TYPE_TRAP) and Duel.IsExistingMatchingCard(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil) then
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -122,11 +123,13 @@ function s.relop(e,tp,eg,ep,ev,re,r,rp)
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_CANNOT_BE_SYNCHRO_MATERIAL)
+		e1:SetValue(1)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tok:RegisterEffect(e1)
 		local e2=Effect.CreateEffect(e:GetHandler())
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_CANNOT_BE_LINK_MATERIAL)
+		e2:SetValue(1)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tok:RegisterEffect(e2)
 	end

@@ -78,9 +78,10 @@ function s.xyzcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetFlagEffect(tp,id+300)==0
 end
 
--- ② 额外卡组的「伊瑟拉」超量怪兽（修正：不再限定44990100）
+-- ② 额外卡组的「伊瑟拉」超量怪兽
 function s.xyzfilter(c,e,tp)
-	return c:IsSetCard(0xcf1) and c:IsType(TYPE_XYZ) and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_XYZ,tp,false,false)
+	return c:IsSetCard(0xcf1) and c:IsType(TYPE_XYZ)
+		and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_XYZ,tp,false,false)
 end
 
 -- ② 墓地记述「伊瑟拉」的怪兽（兼容）
@@ -100,9 +101,30 @@ function s.xyztg(e,tp,eg,ep,ev,re,r,rp,chk)
 		if not Duel.IsExistingMatchingCard(s.mfilter,tp,LOCATION_GRAVE,0,1,nil) then return false end
 		return true
 	end
+	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
 end
 
--- ② 操作：特召伊瑟拉并叠放素材
+-- ② 核心：视为超量召唤正规出场（兼容新旧核心）
+function s.procedure_xyz(tp,xyz,og)
+	if Duel.ProcedureSummon then
+		-- 新版 ocgcore：Duel.ProcedureSummon(player, sumtype, c, must_use, ...)
+		-- 若报 bad argument，把第2/3参数换成：Duel.ProcedureSummon(tp,xyz,SUMMON_TYPE_XYZ,og)
+		Duel.ProcedureSummon(tp,SUMMON_TYPE_XYZ,xyz,og)
+		if not xyz:IsLocation(LOCATION_MZONE) then return false end
+		-- 少数核心只登记召唤类型、不自动叠素材，这里补一次
+		if xyz:GetOverlayCount()==0 then Duel.Overlay(xyz,og) end
+		return true
+	end
+	-- 老核心兜底：步进特召 + 登记素材 + 置正规出场状态
+	if not Duel.SpecialSummonStep(xyz,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP) then return false end
+	xyz:SetMaterial(og)
+	Duel.SpecialSummonComplete()
+	if xyz.CompleteProcedure then xyz:CompleteProcedure() end -- STATUS_PROC_COMPLETE
+	Duel.Overlay(xyz,og)
+	return true
+end
+
+-- ② 操作：正规出场伊瑟拉并叠放素材
 function s.xyzop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetFlagEffect(tp,id+300)>0 then return end
 	local c=e:GetHandler()
@@ -119,16 +141,13 @@ function s.xyzop(e,tp,eg,ep,ev,re,r,rp)
 	local mg=Duel.SelectMatchingCard(tp,s.mfilter,tp,LOCATION_GRAVE,0,1,1,nil)
 	if #mg==0 then return end
 
-	-- 特殊召唤选中的伊瑟拉超量怪兽（视为超量召唤）
-	if Duel.SpecialSummon(xyz,SUMMON_TYPE_XYZ,tp,tp,false,false,POS_FACEUP)>0 then
-		-- 将场上的这张卡与墓地怪兽作为超量素材
-		local og=Group.FromCards(c,mg:GetFirst())
-		Duel.Overlay(xyz,og)
+	-- 这张卡 + 墓地怪兽作为超量素材，视为超量召唤正规出场
+	local og=Group.FromCards(c,mg:GetFirst())
+	if not s.procedure_xyz(tp,xyz,og) then return end
 
-		-- 设置一回合一次标志与自肃标志
-		Duel.RegisterFlagEffect(tp,id+300,RESET_PHASE+PHASE_END,0,1)
-		Duel.RegisterFlagEffect(tp,id+200,RESET_PHASE+PHASE_END,0,1)
-	end
+	-- 设置一回合一次标志与自肃标志
+	Duel.RegisterFlagEffect(tp,id+300,RESET_PHASE+PHASE_END,0,1)
+	Duel.RegisterFlagEffect(tp,id+200,RESET_PHASE+PHASE_END,0,1)
 end
 
 -- 自肃条件

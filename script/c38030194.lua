@@ -104,7 +104,7 @@ function c38030194.descon(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function c38030194.checkop(e,tp,eg,ep,ev,re,r,rp)
-	if not re or not re:GetHandler():IsSetCard(0x6616) or not re:IsActiveType(TYPE_MONSTER) then return end
+	if not re or not re:GetHandler():IsSetCard(0x9616) or not re:IsActiveType(TYPE_MONSTER) then return end
 	for tc in aux.Next(eg) do
 		tc:RegisterFlagEffect(38030194,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
 	end

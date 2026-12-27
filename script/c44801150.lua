@@ -1,6 +1,7 @@
 -- 黑龙的嗜欲
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -25,7 +26,9 @@ function s.initial_effect(c)
 	local e2=Effect.CreateEffect(c)
 	e2:SetDescription(aux.Stringid(id,0))
 	e2:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_POSITION+CATEGORY_DRAW)
-	e2:SetType(EFFECT_TYPE_IGNITION)
+	e2:SetType(EFFECT_TYPE_QUICK_O)
+	e2:SetCode(EVENT_FREE_CHAIN)
+	e2:SetHintTiming(0,TIMINGS_CHECK_MONSTER)
 	e2:SetRange(LOCATION_SZONE)
 	e2:SetCountLimit(1,id+1)
 	e2:SetCondition(s.poscon)
@@ -60,7 +63,7 @@ function s.poscon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnPlayer()==tp
 end
 function s.posfilter(c)
-	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsFaceup() and c:IsType(TYPE_MONSTER) and isroot(c)
 end
 function s.canfd(c)
 	return not c:IsType(TYPE_TOKEN) and not c:IsType(TYPE_LINK)
@@ -81,11 +84,13 @@ function s.posop(e,tp,eg,ep,ev,re,r,rp)
 			local e1=Effect.CreateEffect(e:GetHandler())
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_CANNOT_BE_SYNCHRO_MATERIAL)
+			e1:SetValue(1)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 			tok:RegisterEffect(e1)
 			local e2=Effect.CreateEffect(e:GetHandler())
 			e2:SetType(EFFECT_TYPE_SINGLE)
 			e2:SetCode(EFFECT_CANNOT_BE_LINK_MATERIAL)
+			e2:SetValue(1)
 			e2:SetReset(RESET_EVENT+RESETS_STANDARD)
 			tok:RegisterEffect(e2)
 		end

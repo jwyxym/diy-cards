@@ -4,16 +4,14 @@ function s.initial_effect(c)
 	c:EnableReviveLimit()
 	-- 同调：1风属性 + 至少1只调整怪兽
 	aux.AddSynchroMixProcedure(c, s.windfilter, nil, nil, aux.Tuner(nil), 1, 99)
-	
-	--① 唯一性
+
+	-- 从额外卡组只能同调召唤（防止红龙等无视条件特召）
 	local e0=Effect.CreateEffect(c)
-	e0:SetType(EFFECT_TYPE_FIELD)
-	e0:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
-	e0:SetCode(EFFECT_UNIQUE_CHECK)
-	e0:SetRange(LOCATION_MZONE)
-	e0:SetTargetRange(1,0)
-	e0:SetTarget(s.uniqtg)
-	e0:SetValue(0x1232)
+	e0:SetProperty(EFFECT_FLAG_SINGLE_RANGE+EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetCode(EFFECT_SPSUMMON_CONDITION)
+	e0:SetRange(LOCATION_EXTRA)
+	e0:SetValue(s.synlimit)
 	c:RegisterEffect(e0)
 
 	--② 对方发动效果时，根据种类回卡组
@@ -51,11 +49,13 @@ function s.initial_effect(c)
 	c:RegisterEffect(e3)
 end
 
+-- 从额外卡组只能同调召唤
+function s.synlimit(e,se,sp,st)
+	return (st&SUMMON_TYPE_SYNCHRO)==SUMMON_TYPE_SYNCHRO and not se
+end
+
 function s.windfilter(c)
 	return c:IsAttribute(ATTRIBUTE_WIND)
-end
-function s.uniqtg(e,c)
-	return c:IsFaceup() and c:IsSetCard(0x1232)
 end
 
 -- ② 对方发动效果
@@ -103,12 +103,37 @@ function s.negtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,eg,1,0,0)
 end
+function s.splimit(e,c,tp,sumtp,sumpos)
+	return not (c:IsSetCard(0x232) and c:IsType(TYPE_MONSTER))
+end
+function s.actlimit(e,re,rp)
+	local rc=re:GetHandler()
+	return re:IsActiveType(TYPE_MONSTER) and not rc:IsSetCard(0x232)
+end
+function s.retfilter(c,fid)
+	return c:GetFieldID()==fid
+end
+function s.retop(e,tp,eg,ep,ev,re,r,rp)
+	local g=Duel.GetMatchingGroup(s.retfilter,tp,LOCATION_REMOVED,0,nil,e:GetLabel())
+	if #g>0 then
+		local c=g:GetFirst()
+		Duel.ReturnToField(c)
+	end
+end
 function s.negop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
 	if Duel.NegateActivation(ev) and re:GetHandler():IsRelateToEffect(re) then
 		Duel.Remove(eg,POS_FACEUP,REASON_EFFECT)
 	end
-	--这个回合：不是「诺亚」怪兽不能特殊召唤、不能发动效果
-	local c=e:GetHandler()
+	local e_end=Effect.CreateEffect(c)
+	e_end:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_end:SetCode(EVENT_PHASE+PHASE_END)
+	e_end:SetCountLimit(1)
+	e_end:SetOperation(s.retop)
+	e_end:SetLabel(c:GetFieldID())
+	e_end:SetReset(RESET_PHASE+PHASE_END)
+	Duel.RegisterEffect(e_end,tp)
+
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -125,43 +150,4 @@ function s.negop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetValue(s.actlimit)
 	e2:SetReset(RESET_PHASE+PHASE_END)
 	Duel.RegisterEffect(e2,tp)
-end
-function s.splimit(e,c,tp,sumtp,sumpos)
-	return not (c:IsSetCard(0x232) and c:IsType(TYPE_MONSTER))
-end
-function s.actlimit(e,re,rp)
-	local rc=re:GetHandler()
-	return re:IsActiveType(TYPE_MONSTER) and not rc:IsSetCard(0x232)
-end
-function s.negop(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	-- 获取除外的卡（这里直接从除外区抓取刚离开的卡）
-	local token=Duel.GetMatchingGroup(s.retfilter, tp, LOCATION_REMOVED, 0, nil, c:GetFieldID()) 
-
-	if Duel.NegateActivation(ev) and re:GetHandler():IsRelateToEffect(re) then
-		Duel.Remove(eg,POS_FACEUP,REASON_EFFECT)
-	end
-	
-	-- 注册结束阶段自动回场的机制（用之前除外的 FieldID 来抓）
-	local e_end=Effect.CreateEffect(c)
-	e_end:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_end:SetCode(EVENT_PHASE+PHASE_END)
-	e_end:SetCountLimit(1)
-	e_end:SetOperation(s.retop)
-	e_end:SetLabel(c:GetFieldID()) -- 记录当前卡片ID
-	e_end:SetReset(RESET_PHASE+PHASE_END)
-	Duel.RegisterEffect(e_end, tp)
-
-	-- (后面的限制效果代码保持不变)
-	local e1=Effect.CreateEffect(c)
-	-- ...限制...
-end
-
-function s.retop(e,tp,eg,ep,ev,re,r,rp)
-	-- 结束阶段时，找出那张被除外的卡，将其返回场上
-	local g=Duel.GetMatchingGroup(s.retfilter, tp, LOCATION_REMOVED, 0, nil, e:GetLabel())
-	if #g>0 then
-		local c = g:GetFirst()
-		Duel.ReturnToField(c)
-	end
 end

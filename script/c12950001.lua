@@ -26,22 +26,29 @@ function s.initial_effect(c)
     e2:SetOperation(s.tgop2)
     c:RegisterEffect(e2)
 
-    -- ③ 攻击宣言时或对方把怪兽效果发动时，随机确认对方1张手卡，是怪兽卡的场合可以里侧除外
+    -- ③ 攻击宣言时
     local e3=Effect.CreateEffect(c)
     e3:SetDescription(aux.Stringid(id,2))
     e3:SetCategory(CATEGORY_REMOVE)
-    e3:SetType(EFFECT_TYPE_TRIGGER_O+EFFECT_TYPE_FIELD)
+    e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
     e3:SetCode(EVENT_ATTACK_ANNOUNCE)
-    e3:SetRange(LOCATION_MZONE)
     e3:SetCountLimit(1,id+2000)
-    e3:SetCondition(s.rmcon3)
     e3:SetTarget(s.rmtg3)
     e3:SetOperation(s.rmop3)
     c:RegisterEffect(e3)
-    local e4=e3:Clone()
+
+    -- ③ 对方把怪兽效果发动时
+    local e4=Effect.CreateEffect(c)
+    e4:SetDescription(aux.Stringid(id,2))
+    e4:SetCategory(CATEGORY_REMOVE)
+    e4:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
     e4:SetCode(EVENT_CHAINING)
-    e4:SetType(EFFECT_TYPE_QUICK_O)
+    e4:SetProperty(EFFECT_FLAG_DELAY) -- 【修复】必须加回 DELAY
+    e4:SetRange(LOCATION_MZONE)
+    e4:SetCountLimit(1,id+2000)
     e4:SetCondition(s.rmcon4)
+    e4:SetTarget(s.rmtg3)
+    e4:SetOperation(s.rmop3)
     c:RegisterEffect(e4)
 end
 
@@ -54,7 +61,6 @@ end
 function s.spop1(e,tp,eg,ep,ev,re,r,rp,c)
 end
 
--- ②
 function s.tgtg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     if chkc then return chkc:IsOnField() end
     if chk==0 then
@@ -64,6 +70,7 @@ function s.tgtg2(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     end
     Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RTOHAND)
     local g=Duel.SelectTarget(tp,aux.TRUE,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
+    Duel.HintSelection(g)
     Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
     Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_DECK)
 end
@@ -82,7 +89,6 @@ function s.tgop2(e,tp,eg,ep,ev,re,r,rp)
     if #sg>0 then
         Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
     end
-    -- 之后可以选自己手卡·墓地1张除外
     if Duel.GetMatchingGroupCount(Card.IsAbleToRemove,tp,LOCATION_HAND+LOCATION_GRAVE,0,nil)>0 then
         if Duel.SelectYesNo(tp,aux.Stringid(id,3)) then
             Duel.BreakEffect()
@@ -94,11 +100,8 @@ function s.tgop2(e,tp,eg,ep,ev,re,r,rp)
 end
 
 -- ③
-function s.rmcon3(e,tp,eg,ep,ev,re,r,rp)
-    return Duel.GetAttacker()==e:GetHandler()
-end
 function s.rmcon4(e,tp,eg,ep,ev,re,r,rp)
-    return rp==1-tp and re:IsActiveType(TYPE_MONSTER) and Duel.IsChainNegatable(ev)
+    return rp==1-tp and re:IsActiveType(TYPE_MONSTER)
 end
 function s.rmtg3(e,tp,eg,ep,ev,re,r,rp,chk)
     if chk==0 then return Duel.GetFieldGroupCount(tp,0,LOCATION_HAND)>0 end

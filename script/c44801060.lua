@@ -1,6 +1,7 @@
 -- 苏醒千年的黑龙 费洛勒
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddSynchroProcedure(c,nil,aux.NonTuner(Card.IsAttribute,ATTRIBUTE_DARK),1,99)
@@ -45,13 +46,16 @@ function s.initial_effect(c)
 	local e3b=e3:Clone()
 	e3b:SetCode(EVENT_SPSUMMON_SUCCESS)
 	c:RegisterEffect(e3b)
+	local e3c=e3:Clone()
+	e3c:SetCode(EVENT_FLIP_SUMMON_SUCCESS)
+	c:RegisterEffect(e3c)
 end
 
 function s.thcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_SYNCHRO)
 end
 function s.thfilter(c)
-	return (c:IsType(TYPE_SPELL) or c:IsType(TYPE_MONSTER)) and aux.IsCodeListed(c,CODE_ROOT) and c:IsAbleToHand()
+	return (c:IsType(TYPE_SPELL) or c:IsType(TYPE_MONSTER)) and isroot(c) and c:IsAbleToHand()
 end
 function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_GRAVE,0,1,nil) end

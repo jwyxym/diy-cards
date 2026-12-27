@@ -1,111 +1,21 @@
+--极星天 胡姬与穆宁
 local s,id,o=GetID()
 local SET_NORDIC_ASCENDANT=0x3042
 
+-- ②：把这张卡当作2只怪兽作为同调素材使用。
+--
+-- 不使用 Lua hook（新内核已不再走 Duel.CheckSynchroMaterial 那条检查）。
+-- 改用内核原生回调 EFFECT_SYNCHRO_MATERIAL_CUSTOM（「自定义同调手续」）：
+--   内核的 check_tuner_material() 会查询调整怪兽身上的这个效果并回调 target/operation。
+-- 官方「花札卫-月花见-」是用这张卡自己挂 SINGLE 效果实现的；这张卡通常不是调整怪兽，
+-- 所以由它自己在场上时，给场上每只表侧怪兽挂上同样的 SINGLE 效果（变成调整时也自动适用）。
+-- 素材判定/选择由本脚本按同调规则自行完成（等级合计、素材只数、位置数等）。
+--
+-- 需要2只以上调整怪兽（AddSynchroMixProcedure）的同调手续是纯 Lua 的 SynMix* 逻辑，
+-- 不经过内核的 check_tuner_material，所以那一部分仍保留 SynMix 钩子（当作2只调整）。
+
 if not s.synchro_overloaded then
 	s.synchro_overloaded=true
-
-	local old_check = Duel.CheckSynchroMaterial
-	local old_select = Duel.SelectSynchroMaterial
-	local old_tuner_check = Duel.CheckTunerMaterial
-	local old_tuner_select = Duel.SelectTunerMaterial
-
-	local function check_mc(syncard, f2)
-		local tp=syncard:GetControler()
-		return Duel.IsExistingMatchingCard(function(c)
-			return c:IsFaceup() and c:IsCode(id) and not c:IsDisabled() and c:IsCanBeSynchroMaterial(syncard)
-				and not c:IsType(TYPE_TUNER) and (not f2 or f2(c,syncard))
-		end,tp,LOCATION_MZONE,0,1,nil)
-	end
-
-	local function get_sub_mg(syncard, mg)
-		local tp=syncard:GetControler()
-		local base_mg=mg or Duel.GetMatchingGroup(Card.IsCanBeSynchroMaterial,tp,LOCATION_MZONE,0,nil,syncard)
-		return base_mg:Filter(function(c)
-			return c:IsType(TYPE_TUNER) or (c:IsCode(id) and not c:IsDisabled())
-		end,nil)
-	end
-
-	local function check_single_tuner_synchro(syncard, f1, f2)
-		local tp=syncard:GetControler()
-		local mc=Duel.GetMatchingGroup(function(c)
-			return c:IsFaceup() and c:IsCode(id) and not c:IsDisabled() and c:IsType(TYPE_TUNER) and c:IsCanBeSynchroMaterial(syncard)
-		end,tp,LOCATION_MZONE,0,nil):GetFirst()
-		if not mc or syncard:GetLevel()~=6 then return false end
-		local f1_ok = not f1 or f1(mc,syncard)
-		local f2_ok = not f2 or f2(mc,syncard)
-		return f1_ok and f2_ok and Duel.GetLocationCountFromEx(tp,tp,mc,syncard)>0
-			and aux.MustMaterialCheck(mc,tp,EFFECT_MUST_BE_SMATERIAL)
-	end
-
-	Duel.CheckSynchroMaterial = function(syncard, f1, f2, minc, maxc, smat, mg)
-		if check_single_tuner_synchro(syncard, f1, f2) then
-			return true
-		end
-		if check_mc(syncard, f2) and minc and minc>=2 then
-			local sub_mg=get_sub_mg(syncard, mg)
-			if old_check(syncard, f1, f2, minc-1, maxc, smat, sub_mg) then
-				return true
-			end
-		end
-		return old_check(syncard, f1, f2, minc, maxc, smat, mg)
-	end
-
-	Duel.SelectSynchroMaterial = function(tp, syncard, f1, f2, minc, maxc, smat, mg)
-		local mc=Duel.GetMatchingGroup(function(c)
-			return c:IsFaceup() and c:IsCode(id) and not c:IsDisabled() and c:IsType(TYPE_TUNER) and c:IsCanBeSynchroMaterial(syncard)
-		end,tp,LOCATION_MZONE,0,nil):GetFirst()
-		if check_single_tuner_synchro(syncard, f1, f2) and not old_check(syncard, f1, f2, minc, maxc, smat, mg) then
-			return Group.FromCards(mc)
-		end
-		if check_mc(syncard, f2) and minc and minc>=2 then
-			local sub_mg=get_sub_mg(syncard, mg)
-			local can_normal=old_check(syncard, f1, f2, minc, maxc, smat, mg)
-			local can_double=old_check(syncard, f1, f2, minc-1, maxc, smat, sub_mg)
-			if can_double and not can_normal then
-				return old_select(tp, syncard, f1, f2, minc-1, maxc, smat, sub_mg)
-			elseif can_double and can_normal then
-				if Duel.SelectYesNo(tp, aux.Stringid(id, 1)) then
-					return old_select(tp, syncard, f1, f2, minc-1, maxc, smat, sub_mg)
-				end
-			end
-		end
-		return old_select(tp, syncard, f1, f2, minc, maxc, smat, mg)
-	end
-
-	Duel.CheckTunerMaterial = function(syncard, tuner, f1, f2, minc, maxc, mg)
-		if check_single_tuner_synchro(syncard, f1, f2) then
-			return true
-		end
-		if check_mc(syncard, f2) and minc and minc>=2 then
-			local sub_mg=get_sub_mg(syncard, mg)
-			if old_tuner_check(syncard, tuner, f1, f2, minc-1, maxc, sub_mg) then
-				return true
-			end
-		end
-		return old_tuner_check(syncard, tuner, f1, f2, minc, maxc, mg)
-	end
-
-	Duel.SelectTunerMaterial = function(tp, syncard, tuner, f1, f2, minc, maxc, mg)
-		local mc=Duel.GetMatchingGroup(function(c)
-			return c:IsFaceup() and c:IsCode(id) and not c:IsDisabled() and c:IsType(TYPE_TUNER) and c:IsCanBeSynchroMaterial(syncard)
-		end,tp,LOCATION_MZONE,0,nil):GetFirst()
-		if check_single_tuner_synchro(syncard, f1, f2) and not old_tuner_check(syncard, tuner, f1, f2, minc, maxc, mg) then
-			return Group.FromCards(mc)
-		end
-		if check_mc(syncard, f2) and minc and minc>=2 then
-			local sub_mg=get_sub_mg(syncard, mg)
-			local can_normal=old_tuner_check(syncard, tuner, f1, f2, minc, maxc, mg)
-			local can_double=old_tuner_check(syncard, tuner, f1, f2, minc-1, maxc, sub_mg)
-			if can_double and not can_normal then
-				return old_tuner_select(tp, syncard, tuner, f1, f2, minc-1, maxc, sub_mg)
-			elseif can_double and can_normal then
-				if Duel.SelectYesNo(tp, aux.Stringid(id, 1)) then
-					return old_tuner_select(tp, syncard, tuner, f1, f2, minc-1, maxc, sub_mg)
-				end
-			end
-		end
-		return old_tuner_select(tp, syncard, tuner, f1, f2, minc, maxc, mg)
-	end
 
 	local old_mix_filter1 = Auxiliary.SynMixFilter1
 	Auxiliary.SynMixFilter1 = function(c,f1,f2,f3,f4,minc,maxc,syncard,mg,smat,gc,mgchk,goalchk)
@@ -173,6 +83,7 @@ function s.initial_effect(c)
 	aux.AddSynchroProcedure(c,nil,s.matfilter,1)
 	c:EnableReviveLimit()
 
+	-- ①
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -184,12 +95,36 @@ function s.initial_effect(c)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
+
+	-- ②：在场上时，给场上的怪兽挂上「自定义同调手续」
+	local e2=Effect.CreateEffect(c)
+	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e2:SetCode(EVENT_SUMMON_SUCCESS)
+	e2:SetRange(LOCATION_MZONE)
+	e2:SetOperation(s.attach_all)
+	c:RegisterEffect(e2)
+	local e2b=e2:Clone()
+	e2b:SetCode(EVENT_SPSUMMON_SUCCESS)
+	c:RegisterEffect(e2b)
+	local e2c=e2:Clone()
+	e2c:SetCode(EVENT_FLIP)
+	c:RegisterEffect(e2c)
+	local e2d=e2:Clone()
+	e2d:SetCode(EVENT_CHANGE_POS)
+	c:RegisterEffect(e2d)
+	-- 这张卡离场时解除
+	local e3=Effect.CreateEffect(c)
+	e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+	e3:SetCode(EVENT_LEAVE_FIELD)
+	e3:SetOperation(s.detach_all)
+	c:RegisterEffect(e3)
 end
 
 function s.matfilter(c,syncard)
 	return c:IsSetCard(SET_NORDIC_ASCENDANT)
 end
 
+-- ①
 function s.spcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_SYNCHRO)
 end
@@ -215,4 +150,172 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 	if tc then
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
+end
+
+-- ② -------------------------------------------------------------------------
+-- 给场上每只表侧怪兽挂上「自定义同调手续」效果
+function s.attach_all(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	if not c:IsFaceup() then return end
+	for _,p in ipairs({0,1}) do
+		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,0,nil)
+		local tc=g:GetFirst()
+		while tc do
+			s.attach(tc,c)
+			tc=g:GetNext()
+		end
+	end
+end
+
+function s.attach(tc,src)
+	if tc:GetFlagEffect(id)~=0 then return end
+	-- 已经有自己的自定义同调手续的卡不覆盖（如花札卫）
+	if tc:IsHasEffect(EFFECT_SYNCHRO_MATERIAL_CUSTOM) then return end
+	local e=Effect.CreateEffect(tc)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetCode(EFFECT_SYNCHRO_MATERIAL_CUSTOM)
+	e:SetTarget(s.syntg)
+	e:SetOperation(s.synop)
+	e:SetValue(1)
+	e:SetLabelObject(src)
+	e:SetReset(RESET_EVENT+RESETS_STANDARD)
+	tc:RegisterEffect(e)
+	tc:RegisterFlagEffect(id,RESET_EVENT+RESETS_STANDARD,0,1)
+end
+
+function s.detach_all(e,tp,eg,ep,ev,re,r,rp)
+	local src=e:GetHandler()
+	for _,p in ipairs({0,1}) do
+		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,0,nil)
+		local tc=g:GetFirst()
+		while tc do
+			if tc:GetFlagEffect(id)~=0 then
+				local te=tc:IsHasEffect(EFFECT_SYNCHRO_MATERIAL_CUSTOM)
+				if te and te:GetLabelObject()==src then te:Reset() end
+				tc:ResetFlagEffect(id)
+			end
+			tc=g:GetNext()
+		end
+	end
+end
+
+-- 这张卡能当作2只素材的条件
+function s.dbl_ok(src,tuner,syncard,f,min)
+	if not src or src==tuner then return false end
+	if min<2 then return false end
+	if not src:IsFaceup() or not src:IsLocation(LOCATION_MZONE) then return false end
+	if not src:IsCanBeSynchroMaterial(syncard,tuner) then return false end
+	if f and not f(src,syncard) then return false end
+	if not s.matlimit_ok(src,tuner) then return false end
+	return true
+end
+
+-- 调整怪兽的素材限制（例如「极星天 凡娜迪丝」：其他素材必须是「极星」）
+function s.matlimit_ok(c,tuner)
+	local te=tuner:IsHasEffect(EFFECT_TUNER_MATERIAL_LIMIT)
+	if te and te:GetTarget() then
+		local tf=te:GetTarget()
+		if not tf(te,c) then return false end
+	end
+	return true
+end
+
+-- 候选素材：非调整、能当这张同调怪兽素材、满足同调怪兽的 f2
+function s.synfilter(c,syncard,tuner,f)
+	if c==tuner then return false end
+	if not c:IsFaceupEx() then return false end
+	if not c:IsCanBeSynchroMaterial(syncard,tuner) then return false end
+	if f and not f(c,syncard) then return false end
+	if not s.matlimit_ok(c,tuner) then return false end
+	return true
+end
+
+-- 已选素材 g（含调整怪兽）是否已满足同调条件
+function s.goal(g,tp,lv,syncard,tuner,min,max,dbl)
+	local ct=g:GetCount()-1+(dbl and 1 or 0)
+	if ct<min or ct>max then return false end
+	if not g:CheckWithSumEqual(Card.GetSynchroLevel,lv,g:GetCount(),g:GetCount(),syncard) then return false end
+	if Duel.GetLocationCountFromEx(tp,tp,g,syncard)<=0 then return false end
+	if not aux.MustMaterialCheck(g,tp,EFFECT_MUST_BE_SMATERIAL) then return false end
+	return true
+end
+
+-- 在已选素材 g 的基础上，mg 中是否存在能补全的素材
+function s.exists(mg,g,tp,lv,syncard,tuner,min,max,dbl)
+	if s.goal(g,tp,lv,syncard,tuner,min,max,dbl) then return true end
+	local ct=g:GetCount()-1+(dbl and 1 or 0)
+	if ct>=max then return false end
+	return mg:IsExists(s.check,1,g,g,mg,tp,lv,syncard,tuner,min,max,dbl)
+end
+
+-- 递归：把 c 放进 g 之后还能补全吗
+function s.check(c,g,mg,tp,lv,syncard,tuner,min,max,dbl)
+	g:AddCard(c)
+	local res=s.goal(g,tp,lv,syncard,tuner,min,max,dbl)
+	if not res then
+		local ct=g:GetCount()-1+(dbl and 1 or 0)
+		if ct<max then
+			res=mg:IsExists(s.check,1,g,g,mg,tp,lv,syncard,tuner,min,max,dbl)
+		end
+	end
+	g:RemoveCard(c)
+	return res
+end
+
+-- 自定义同调手续：能否同调（5 参数：effect, syncard, f2, min, max）
+function s.syntg(e,syncard,f,min,max)
+	local tuner=e:GetHandler()
+	local src=e:GetLabelObject()
+	local tp=syncard:GetControler()
+	local lv=syncard:GetLevel()
+	local mg=Duel.GetSynchroMaterial(tp):Filter(s.synfilter,tuner,syncard,tuner,f)
+	if s.exists(mg,Group.FromCards(tuner),tp,lv,syncard,tuner,min,max,false) then
+		return true
+	end
+	if s.dbl_ok(src,tuner,syncard,f,min) then
+		local mg2=mg:Clone()
+		mg2:RemoveCard(src)
+		if s.exists(mg2,Group.FromCards(tuner,src),tp,lv,syncard,tuner,min,max,true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- 自定义同调手续：选择素材
+function s.synop(e,tp,eg,ep,ev,re,r,rp,syncard,f,min,max)
+	local tuner=e:GetHandler()
+	local src=e:GetLabelObject()
+	local lv=syncard:GetLevel()
+	local mg=Duel.GetSynchroMaterial(tp):Filter(s.synfilter,tuner,syncard,tuner,f)
+	local use_double=false
+	if s.dbl_ok(src,tuner,syncard,f,min) then
+		local mg2=mg:Clone()
+		mg2:RemoveCard(src)
+		if s.exists(mg2,Group.FromCards(tuner,src),tp,lv,syncard,tuner,min,max,true) then
+			local normal=s.exists(mg,Group.FromCards(tuner),tp,lv,syncard,tuner,min,max,false)
+			if not normal then
+				use_double=true
+			else
+				use_double=Duel.SelectYesNo(tp,aux.Stringid(id,1))
+			end
+		end
+	end
+	local g=Group.FromCards(tuner)
+	if use_double then
+		g:AddCard(src)
+		mg:RemoveCard(src)
+	end
+	for i=1,24 do
+		local done=s.goal(g,tp,lv,syncard,tuner,min,max,use_double)
+		local cg=mg:Filter(s.check,g,g,mg,tp,lv,syncard,tuner,min,max,use_double)
+		if cg:GetCount()==0 then break end
+		local minct=1
+		if done then minct=0 end
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SMATERIAL)
+		local sg=cg:Select(tp,minct,1,nil)
+		if sg:GetCount()==0 then break end
+		g:Merge(sg)
+	end
+	Duel.SetSynchroMaterial(g)
 end

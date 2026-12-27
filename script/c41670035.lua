@@ -79,22 +79,27 @@ end
 function s.bcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsFaceup()
 end
-function s.setfilter(c)
-	return c:IsSetCard(0xe9b) and c:IsSSetable()
+function s.setfilter(c,e,tp)
+	if not c:IsSetCard(0xe9b) then return false end
+	if c:IsType(TYPE_MONSTER) then
+		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0
+			and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
+	end
+	return c:IsSSetable()
 end
 function s.gvfilter(c)
 	return c:IsSetCard(0xe9b) and c:IsAbleToGrave()
 end
 function s.btg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		return Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,nil)
+		return Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,nil,e,tp)
 			or Duel.IsExistingMatchingCard(s.gvfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,nil)
 	end
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_EXTRA+LOCATION_DECK)
 end
 function s.bop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	local b1=Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,nil)
+	local b1=Duel.IsExistingMatchingCard(s.setfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,nil,e,tp)
 	local b2=Duel.IsExistingMatchingCard(s.gvfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,nil)
 	if not b1 and not b2 then return end
 	local op=0
@@ -105,9 +110,16 @@ function s.bop(e,tp,eg,ep,ev,re,r,rp)
 	end
 	if op==0 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)
-		local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,1,nil)
+		local g=Duel.SelectMatchingCard(tp,s.setfilter,tp,LOCATION_EXTRA+LOCATION_DECK,0,1,1,nil,e,tp)
 		if g:GetCount()>0 then
-			Duel.SSet(tp,g)
+			local sc=g:GetFirst()
+			if sc:IsType(TYPE_MONSTER) then
+				if Duel.SpecialSummon(sc,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)>0 then
+					Duel.ConfirmCards(1-tp,sc)
+				end
+			elseif Duel.SSet(tp,sc)~=0 then
+				Duel.ConfirmCards(1-tp,sc)
+			end
 		end
 	else
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)

@@ -1,6 +1,7 @@
 -- 黑龙的重生
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -30,7 +31,7 @@ function s.initial_effect(c)
 end
 
 function s.spfilter(c,e,tp)
-	return c:IsType(TYPE_MONSTER) and not c:IsType(TYPE_LINK) and aux.IsCodeListed(c,CODE_ROOT)
+	return c:IsType(TYPE_MONSTER) and not c:IsType(TYPE_LINK) and isroot(c)
 		and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEDOWN_DEFENSE)
 end
 function s.tg(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -45,7 +46,9 @@ function s.op(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter),tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,1,nil,e,tp)
 	if g:GetCount()==0 then return end
-	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
+	if Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)>0 then
+		Duel.ConfirmCards(1-tp,g)
+	end
 	if not Duel.IsExistingMatchingCard(Card.IsFaceup,tp,LOCATION_MZONE,0,1,nil) then
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 			and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_DECK,0,1,nil,e,tp)
@@ -53,8 +56,8 @@ function s.op(e,tp,eg,ep,ev,re,r,rp)
 			Duel.BreakEffect()
 			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 			local dg=Duel.SelectMatchingCard(tp,s.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
-			if dg:GetCount()>0 then
-				Duel.SpecialSummon(dg,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)
+			if dg:GetCount()>0 and Duel.SpecialSummon(dg,0,tp,tp,false,false,POS_FACEDOWN_DEFENSE)>0 then
+				Duel.ConfirmCards(1-tp,dg)
 			end
 		end
 	end
@@ -62,7 +65,7 @@ end
 
 function s.rhfilter(c,tp)
 	return c:IsPreviousControler(tp) and c:IsType(TYPE_MONSTER)
-		and aux.IsCodeListed(c,CODE_ROOT) and c:IsReason(REASON_EFFECT)
+		and isroot(c) and c:IsReason(REASON_EFFECT)
 		and c:GetReasonPlayer()==1-tp
 end
 function s.rhcon(e,tp,eg,ep,ev,re,r,rp)

@@ -74,9 +74,15 @@ function s.tdop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
 	end
 end
+local LISTED_CODES={65200405,65200410,65200430,65200435,65200425,65200420}
 function s.tdfilter(c,e,tp,lv)
-	return aux.IsCodeListed(c,65200400) and c:GetLevel()<=lv
-		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+	if c:GetLevel()<=0 or c:GetLevel()>lv then return false end
+	if not c:IsCanBeSpecialSummoned(e,0,tp,false,false) then return false end
+	if aux.IsCodeListed(c,65200400) then return true end
+	for _,code in ipairs(LISTED_CODES) do
+		if c:IsCode(code) or c:GetOriginalCode()==code then return true end
+	end
+	return false
 end
 function s.bnfilter(c)
 	return (c:IsCode(65200400) or aux.IsCodeListed(c,65200400))

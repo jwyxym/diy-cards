@@ -11,7 +11,7 @@ function s.initial_effect(c)
 	e0:SetRange(LOCATION_EXTRA)
 	e0:SetCondition(s.SynMixCondition(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
 	e0:SetTarget(s.SynMixTarget(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
-	e0:SetOperation(Auxiliary.SynMixOperation(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
+	e0:SetOperation(aux.SynMixOperation(s.matfilter,nil,nil,aux.NonTuner(nil),1,99,nil))
 	e0:SetValue(SUMMON_TYPE_SYNCHRO)
 	c:RegisterEffect(e0)
 	--适用效果    
@@ -67,13 +67,12 @@ function s.eftg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local mg=c:GetMaterial():Filter(s.lvfilter,nil,c)
     local b1=mg:GetSum(Card.GetSynchroLevel,c)>=5 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
     	and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,e,tp)
-    local b2=mg:GetSum(Card.GetSynchroLevel,c)>=9 and Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
+    local b2=mg:GetSum(Card.GetSynchroLevel,c)==9 and Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
 	if chk==0 then return mg:GetCount()>0 and (b1 or b2) end
-	-- 合计≥5且<9：只特召；合计≥9：特召+破坏
-	if mg:GetSum(Card.GetSynchroLevel,c)>=5 and mg:GetSum(Card.GetSynchroLevel,c)<9 then
+	if mg:GetSum(Card.GetSynchroLevel,c)>=5 and mg:GetSum(Card.GetSynchroLevel,c)~=9 then
     	e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_GRAVE_SPSUMMON)
     	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE+LOCATION_REMOVED)
-    elseif mg:GetSum(Card.GetSynchroLevel,c)>=9 then
+    elseif mg:GetSum(Card.GetSynchroLevel,c)==9 then
     	e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_GRAVE_SPSUMMON+CATEGORY_DESTROY)
         local g=Duel.GetFieldGroup(tp,0,LOCATION_MZONE)
     	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_GRAVE+LOCATION_REMOVED)
@@ -86,7 +85,7 @@ function s.efop(e,tp,eg,ep,ev,re,r,rp)
 	local mg=c:GetMaterial():Filter(s.lvfilter,nil,c)
     local b1=mg:GetSum(Card.GetSynchroLevel,c)>=5 and Duel.GetLocationCount(tp,LOCATION_MZONE)>0
     	and Duel.IsExistingMatchingCard(s.spfilter,tp,LOCATION_GRAVE+LOCATION_REMOVED,0,1,nil,e,tp)
-    local b2=mg:GetSum(Card.GetSynchroLevel,c)>=9 and Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
+    local b2=mg:GetSum(Card.GetSynchroLevel,c)==9 and Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
     local res=false
     if b1 then
     	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)

@@ -2,7 +2,7 @@
 local s,id,o=GetID()
 local ARUS_CODE=65200270
 --「天眼深渊」的卡号：知道后填进来；0 表示暂时只认不死族仪式怪兽
-local SKY_CODE=65200320
+local SKY_CODE=65200230
 local ATK_RATE=1 -- 上升解放怪兽的攻击力合计
 
 function s.initial_effect(c)

@@ -12,7 +12,6 @@ function s.initial_effect(c)
 	e1:SetRange(LOCATION_HAND+LOCATION_MZONE)
 	e1:SetHintTiming(0,TIMINGS_CHECK_MONSTER+TIMING_MAIN_END+TIMING_BATTLE_START)
 	e1:SetCountLimit(1,id)
-	e1:SetCost(s.thcost)
 	e1:SetTarget(s.thtg)
 	e1:SetOperation(s.thop)
 	c:RegisterEffect(e1)
@@ -43,28 +42,27 @@ function s.initial_effect(c)
 	e3:SetOperation(s.bnop)
 	c:RegisterEffect(e3)
 end
---========== ① 手卡·场上2张「龙洄」除外（cost）→ 检索 ==========
+--========== ① 手卡·场上2张「龙洄」除外（效果）→ 检索 ==========
 function s.cfilter(c)
 	return c:IsSetCard(0xe9b) and c:IsAbleToRemove()
 end
 function s.thfilter(c)
 	return c:IsSetCard(0xe9b) and c:IsAbleToHand()
 end
-function s.thcost(e,tp,eg,ep,ev,re,r,rp,chk)
+function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		return Duel.IsExistingMatchingCard(s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,2,nil)
+			and Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil)
 	end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
-	local cg=Duel.SelectMatchingCard(tp,s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,2,2,nil)
-	if cg:GetCount()<2 then return false end
-	Duel.HintSelection(cg)
-	Duel.Remove(cg,POS_FACEUP,REASON_COST)
-end
-function s.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK,0,1,nil) end
+	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,2,tp,LOCATION_HAND+LOCATION_ONFIELD)
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
 end
 function s.thop(e,tp,eg,ep,ev,re,r,rp)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_REMOVE)
+	local cg=Duel.SelectMatchingCard(tp,s.cfilter,tp,LOCATION_HAND+LOCATION_ONFIELD,0,2,2,nil)
+	if cg:GetCount()<2 then return end
+	Duel.HintSelection(cg)
+	if Duel.Remove(cg,POS_FACEUP,REASON_EFFECT)==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
 	local g=Duel.SelectMatchingCard(tp,s.thfilter,tp,LOCATION_DECK,0,1,1,nil)
 	if g:GetCount()>0 then

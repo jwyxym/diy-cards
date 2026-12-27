@@ -8,9 +8,17 @@ local s,id=GetID()
 s.fusion_effect=true
 
 function s.initial_effect(c)
-	-- ★★★ 链接素材：2只魔法师族怪兽，其中至少1只是光属性 ★★★
-	aux.AddLinkProcedure(c, s.matfilter, 2, 2, s.matcheck)
+	-- ★★★ 链接素材：魔法师族怪兽2只以上，其中至少1只是光属性 ★★★
+	aux.AddLinkProcedure(c, s.matfilter, 2, nil, s.matcheck)
 	c:EnableReviveLimit()
+	
+	-- 这张卡不能作为连接素材
+	local e0=Effect.CreateEffect(c)
+	e0:SetType(EFFECT_TYPE_SINGLE)
+	e0:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e0:SetCode(EFFECT_CANNOT_BE_LINK_MATERIAL)
+	e0:SetValue(1)
+	c:RegisterEffect(e0)
 	
 	-- ①效果：链接召唤时宣言等级，翻卡组直到出现魔法师族怪兽
 	local e1=Effect.CreateEffect(c)
@@ -52,9 +60,9 @@ function s.matfilter(c, lc, tp, sg)
 	return c:IsRace(RACE_SPELLCASTER)
 end
 
--- ★★★ 验证：2只素材中至少1只是光属性 ★★★
+-- ★★★ 验证：素材中至少1只是光属性 ★★★
 function s.matcheck(g)
-	return g:GetCount()==2 and g:IsExists(Card.IsAttribute,1,nil,ATTRIBUTE_LIGHT)
+	return g:IsExists(Card.IsAttribute,1,nil,ATTRIBUTE_LIGHT)
 end
 
 -- ①效果过滤：可以通常召唤的魔法师族怪兽

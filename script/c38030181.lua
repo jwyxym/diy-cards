@@ -102,7 +102,7 @@ function c38030181.gthcon(e,tp,eg,ep,ev,re,r,rp)
 	return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD) and not e:GetHandler():IsReason(REASON_RELEASE)
 end
 function c38030181.gthfilter(c)
-	return (c:IsRace(RACE_WINDBEAST) and c:IsType(TYPE_RITUAL) or c:IsSetCard(0x6616) and c:IsType(TYPE_SPELL+TYPE_TRAP)) and c:IsAbleToHand()
+	return (c:IsRace(RACE_WINDBEAST) and c:IsType(TYPE_RITUAL) or c:IsSetCard(0x9616) and c:IsType(TYPE_SPELL+TYPE_TRAP)) and c:IsAbleToHand()
 end
 function c38030181.gthtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c38030181.gthfilter,tp,LOCATION_GRAVE,0,1,nil) end

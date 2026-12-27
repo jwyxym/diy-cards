@@ -1,6 +1,7 @@
 -- 凡间的黑龙 费洛勒
 local s,id,o=GetID()
 local CODE_ROOT=44801010
+local function isroot(c) return c:IsCode(CODE_ROOT) or aux.IsCodeListed(c,CODE_ROOT) end
 
 function s.initial_effect(c)
 	aux.AddCodeList(c,CODE_ROOT)
@@ -31,14 +32,14 @@ end
 
 function s.thfilter(c)
 	return c:IsType(TYPE_MONSTER) and c:GetLevel()>0 and c:GetLevel()<=2
-		and aux.IsCodeListed(c,CODE_ROOT) and c:IsAbleToHand()
+		and isroot(c) and c:IsAbleToHand()
 end
 function s.fltg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(s.thfilter,tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil) end
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_GRAVE)
 end
 function s.sfilter(c)
-	return c:IsType(TYPE_SPELL+TYPE_TRAP) and aux.IsCodeListed(c,CODE_ROOT) and c:IsSSetable()
+	return c:IsType(TYPE_SPELL+TYPE_TRAP) and isroot(c) and c:IsSSetable()
 end
 function s.flop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
@@ -55,8 +56,8 @@ function s.flop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SET)
 		local sg=Duel.SelectMatchingCard(tp,s.sfilter,tp,LOCATION_DECK,0,1,1,nil)
 		if sg:GetCount()>0 then
-			Duel.SSet(tp,sg:GetFirst())
 			local sc=sg:GetFirst()
+			if Duel.SSet(tp,sc)~=0 then Duel.ConfirmCards(1-tp,sc) end
 			if sc:IsType(TYPE_QUICKPLAY) then
 				local e1=Effect.CreateEffect(e:GetHandler())
 				e1:SetType(EFFECT_TYPE_SINGLE)

@@ -89,9 +89,14 @@ function s.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.GetCounter(tp,1,0,COUNTER_EARTH)>=3 end
 	Duel.RemoveCounter(tp,1,0,COUNTER_EARTH,3,REASON_COST)
 end
+local LISTED_CODES={65200405,65200410,65200430,65200435,65200425,65200420}
 function s.spfilter(c,e,tp)
-	return aux.IsCodeListed(c,65200400) and c:IsType(TYPE_MONSTER)
-		and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
+	if not (c:IsType(TYPE_MONSTER) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)) then return false end
+	if c:IsCode(65200400) or aux.IsCodeListed(c,65200400) then return true end
+	for _,code in ipairs(LISTED_CODES) do
+		if c:IsCode(code) or c:GetOriginalCode()==code then return true end
+	end
+	return false
 end
 function s.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0

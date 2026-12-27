@@ -51,11 +51,20 @@ end
 local function f_listed(c)		-- 有卡名记述、原本卡名不是暴食
 	return aux.IsCodeListed(c,65200400) and c:GetOriginalCode()~=65200400
 end
-local function f_lalaset(c)		-- 「拉拉安瑟姆」怪兽
-	return c:IsSetCard(0x34a) and c:IsType(TYPE_MONSTER)
+local function f_lalaset(c)		-- 「拉拉安瑟姆」怪兽（setcode 或显式卡号，防卡表没导全）
+	return c:IsType(TYPE_MONSTER) and (c:IsSetCard(0x34a) or c:IsSetCard(0x33a)
+		or c:IsCode(65200400) or c:IsCode(65200405) or c:IsCode(65200410))
 end
 local function f_glut(c)		-- 暴食 或有卡名记述的怪兽
 	return (c:IsCode(65200400) or aux.IsCodeListed(c,65200400)) and c:IsType(TYPE_MONSTER)
+end
+local LISTED_CODES={65200405,65200410,65200430,65200435,65200425,65200420}
+local function f_listed_any(c)	-- 有卡名记述（setcode/AddCodeList 没导全时用显式卡号兜底）
+	if c:IsCode(65200400) or aux.IsCodeListed(c,65200400) then return true end
+	for _,code in ipairs(LISTED_CODES) do
+		if c:IsCode(code) or c:GetOriginalCode()==code then return true end
+	end
+	return false
 end
 local function f_fiend(c)		-- 恶魔族怪兽
 	return c:IsRace(RACE_FIEND) and c:IsType(TYPE_MONSTER)
@@ -115,7 +124,7 @@ function s.fusfilter(c,e,tp,mg)
 end
 function s.subfilter(c,e,tp)
 	if not s.basefilter(c,e,tp) then return false end
-	if not aux.IsCodeListed(c,65200400) then return false end
+	if not f_listed_any(c) then return false end
 	local slots=s.slots_of(c:GetOriginalCode())
 	if not slots then return false end
 	local cnt=Duel.GetCounter(tp,1,0,COUNTER_EARTH)
@@ -134,20 +143,24 @@ function s.fustg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 
 function s.fusop(e,tp,eg,ep,ev,re,r,rp)
-	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
 	local mg=Duel.GetFusionMaterial(tp)
 	local g=Duel.GetMatchingGroup(s.candfilter,tp,LOCATION_EXTRA,0,nil,e,tp,mg)
 	if #g==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local tc=g:Select(tp,1,1,nil):GetFirst()
 	local slots=s.slots_of(tc:GetOriginalCode())
-	local can_sub=slots and aux.IsCodeListed(tc,65200400)
+	local can_sub=slots and f_listed_any(tc)
 		and Duel.GetCounter(tp,1,0,COUNTER_EARTH)>=2
 		and plan_ok(slots,1,s.pool(tp),{},Duel.GetCounter(tp,1,0,COUNTER_EARTH))
 	if not can_sub then
 		-- 没有足够的土之印：普通融合，按通常手续选素材
 		local mat=Duel.SelectFusionMaterial(tp,tc,mg,nil,tp)
 		if #mat==0 then return end
+		local fm=0
+		for mc in aux.Next(mat) do
+			if mc:IsLocation(LOCATION_MZONE) then fm=fm+1 end
+		end
+		if Duel.GetLocationCount(tp,LOCATION_MZONE)+fm<=0 then return end
 		tc:SetMaterial(mat)
 		Duel.SendtoGrave(mat,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)
 		Duel.BreakEffect()
@@ -204,6 +217,11 @@ function s.fusop(e,tp,eg,ep,ev,re,r,rp)
 			nmat=nmat+1
 		end
 	end
+	local fm=0
+	for mc in aux.Next(mats) do
+		if mc:IsLocation(LOCATION_MZONE) then fm=fm+1 end
+	end
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)+fm<=0 then return end
 	if nmat>0 then
 		tc:SetMaterial(mats)
 		Duel.SendtoGrave(mats,REASON_EFFECT+REASON_MATERIAL+REASON_FUSION)

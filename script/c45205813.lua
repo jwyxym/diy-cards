@@ -20,6 +20,7 @@ function s.initial_effect(c)
 	e1:SetCode(EVENT_SPSUMMON_SUCCESS)
 	e1:SetProperty(EFFECT_FLAG_DELAY)
 	e1:SetCountLimit(1,id)
+	e1:SetCost(s.cost)
 	e1:SetTarget(s.sptg)
 	e1:SetOperation(s.spop)
 	c:RegisterEffect(e1)
@@ -67,6 +68,26 @@ function s.spop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.ChangePosition(tc,POS_FACEUP_DEFENSE)
 		end
 	end
+end
+
+
+-- ①发动后直到回合结束时，自己不用里侧守备表示不能把怪兽特殊召唤
+function s.splimit(e,c,sump,sumtype,sumpos,targetp,se)
+	return (sumpos&POS_FACEUP)>0 and not c:IsLocation(LOCATION_EXTRA)
+end
+function s.reglimit(e,tp)
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET+EFFECT_FLAG_OATH)
+	e1:SetCode(EFFECT_LIMIT_SPECIAL_SUMMON_POSITION)
+	e1:SetReset(RESET_PHASE+PHASE_END)
+	e1:SetTargetRange(1,0)
+	e1:SetTarget(s.splimit)
+	Duel.RegisterEffect(e1,tp)
+end
+function s.cost(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	s.reglimit(e,tp)
 end
 
 return s

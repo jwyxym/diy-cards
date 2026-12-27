@@ -15,7 +15,7 @@ function s.initial_effect(c)
     e1:SetOperation(s.spop1)
     c:RegisterEffect(e1)
 
-    -- ② 特召手卡/墓地/除外1只俱舍，之后自身直到下回合结束不被战破
+    -- ② 特召手卡/墓地/除外1只俱舍
     local e2=Effect.CreateEffect(c)
     e2:SetDescription(aux.Stringid(id,1))
     e2:SetCategory(CATEGORY_SPECIAL_SUMMON)
@@ -26,22 +26,30 @@ function s.initial_effect(c)
     e2:SetOperation(s.spop2)
     c:RegisterEffect(e2)
 
-    -- ③ 攻击宣言或对方怪兽效果发动：选对方场上1张卡破坏并里侧除外
+    -- ③ 攻击宣言时
     local e3=Effect.CreateEffect(c)
     e3:SetDescription(aux.Stringid(id,2))
     e3:SetCategory(CATEGORY_DESTROY+CATEGORY_REMOVE)
-    e3:SetType(EFFECT_TYPE_TRIGGER_O+EFFECT_TYPE_FIELD)
+    e3:SetProperty(EFFECT_FLAG_CARD_TARGET)
+    e3:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
     e3:SetCode(EVENT_ATTACK_ANNOUNCE)
-    e3:SetRange(LOCATION_MZONE)
     e3:SetCountLimit(1,id+2000)
-    e3:SetCondition(s.rmcon3)
     e3:SetTarget(s.rmtg3)
     e3:SetOperation(s.rmop3)
     c:RegisterEffect(e3)
-    local e4=e3:Clone()
+
+    -- ③ 对方把怪兽效果发动时
+    local e4=Effect.CreateEffect(c)
+    e4:SetDescription(aux.Stringid(id,2))
+    e4:SetCategory(CATEGORY_DESTROY+CATEGORY_REMOVE)
+    e4:SetProperty(EFFECT_FLAG_DELAY+EFFECT_FLAG_CARD_TARGET) -- 【修复】必须加回 DELAY
+    e4:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
     e4:SetCode(EVENT_CHAINING)
-    e4:SetType(EFFECT_TYPE_QUICK_O)
+    e4:SetRange(LOCATION_MZONE)
+    e4:SetCountLimit(1,id+2000)
     e4:SetCondition(s.rmcon4)
+    e4:SetTarget(s.rmtg3)
+    e4:SetOperation(s.rmop3)
     c:RegisterEffect(e4)
 end
 
@@ -54,7 +62,6 @@ end
 function s.spop1(e,tp,eg,ep,ev,re,r,rp,c)
 end
 
--- ②
 function s.spfilter2(c,e,tp)
     return c:IsSetCard(0x189) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
@@ -69,7 +76,6 @@ function s.spop2(e,tp,eg,ep,ev,re,r,rp)
     local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(s.spfilter2),tp,LOCATION_HAND+LOCATION_GRAVE+LOCATION_REMOVED,0,1,1,nil,e,tp)
     if #g>0 then
         Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
-        -- 自身直到下个回合结束不被战破
         local c=e:GetHandler()
         if c:IsRelateToEffect(e) then
             local e1=Effect.CreateEffect(c)
@@ -83,24 +89,21 @@ function s.spop2(e,tp,eg,ep,ev,re,r,rp)
 end
 
 -- ③
-function s.rmcon3(e,tp,eg,ep,ev,re,r,rp)
-    return Duel.GetAttacker()==e:GetHandler()
-end
 function s.rmcon4(e,tp,eg,ep,ev,re,r,rp)
-    return rp==1-tp and re:IsActiveType(TYPE_MONSTER) and Duel.IsChainNegatable(ev)
+    return rp==1-tp and re:IsActiveType(TYPE_MONSTER)
 end
 function s.rmtg3(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
     if chkc then return chkc:IsOnField() and chkc:IsControler(1-tp) end
     if chk==0 then return Duel.IsExistingTarget(aux.TRUE,tp,0,LOCATION_ONFIELD,1,nil) end
     Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
     local g=Duel.SelectTarget(tp,aux.TRUE,tp,0,LOCATION_ONFIELD,1,1,nil)
+    Duel.HintSelection(g)
     Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
     Duel.SetOperationInfo(0,CATEGORY_REMOVE,g,1,0,0)
 end
 function s.rmop3(e,tp,eg,ep,ev,re,r,rp)
     local tc=Duel.GetFirstTarget()
     if not tc or not tc:IsRelateToEffect(e) then return end
-    -- 破坏并里侧除外。如果破坏后进墓地，则再从墓地里侧除外。
     if Duel.Destroy(tc,REASON_EFFECT)~=0 then
         if tc:IsLocation(LOCATION_GRAVE) then
             Duel.Remove(tc,POS_FACEDOWN,REASON_EFFECT)

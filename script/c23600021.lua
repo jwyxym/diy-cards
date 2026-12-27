@@ -48,7 +48,7 @@ function s.matfilter(c)
 	return c:IsRace(RACE_DRAGON) or c:IsAttribute(ATTRIBUTE_DARK)
 end
 function s.mfilter(c)
-	return c:IsRace(RACE_DRAGON) and c:IsAttribute(ATTRIBUTE_DARK) and c:GetFlagEffect(id)>0
+	return c:IsRace(RACE_DRAGON) and c:IsAttribute(ATTRIBUTE_DARK) and c:IsType(TYPE_XYZ) and c:GetFlagEffect(id)>0
 end
 function s.mtcon(e)
 	return e:GetHandler():IsSummonType(SUMMON_TYPE_XYZ)

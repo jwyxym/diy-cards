@@ -11,16 +11,25 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Deploy to Server via SFTP
-      uses: wlixcc/SFTP-Deploy-Action@v1.2.5
+    - name: Upload to Bucket
+      uses: jwyxym/jwyxym/s3@master
       with:
-        username: ${{ secrets.SSH_USER }}
-        server: ${{ secrets.SSH_SERVER }}
-        port: 22
-        local_path: './pics/*'
-        remote_path: ${{ secrets.SSH_PATH }}/pics
-        sftp_only: true
-        ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+        s3_endpoint: ${{ secrets.S3_ENDPOINT }}
+        access_key: ${{ secrets.S3_ACCESS_KEY }}
+        secret_key: ${{ secrets.S3_SECRET_KEY }}
+        bucket: ${{ secrets.S3_BUCKET }}
+        file_name: 'pics'
+        file_path: ./pics/*
+
+    - name: Upload to Bucket
+      uses: jwyxym/jwyxym/s3@master
+      with:
+        s3_endpoint: ${{ secrets.S3_ENDPOINT }}
+        access_key: ${{ secrets.S3_ACCESS_KEY }}
+        secret_key: ${{ secrets.S3_SECRET_KEY }}
+        bucket: ${{ secrets.S3_BUCKET }}
+        file_name: xiao.ypk
+        file_path: ./xiao.ypk
 
   push-pack:
     runs-on: ubuntu-latest

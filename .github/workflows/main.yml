@@ -10,8 +10,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
-    - name: Upload to Bucket
+    - name: Collect newly added pics
+      id: new-pics
+      env:
+        BEFORE_SHA: ${{ github.event.before }}
+      run: |
+        staging="$RUNNER_TEMP/new-pics"
+        list="$RUNNER_TEMP/new-pics-list"
+        mkdir -p "$staging"
+
+        if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+          git ls-tree -r --name-only -z "$GITHUB_SHA" -- pics/ > "$list"
+        else
+          if ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$BEFORE_SHA"
+          fi
+          git diff --name-only --diff-filter=A --no-renames -z \
+            "$BEFORE_SHA" "$GITHUB_SHA" -- pics/ > "$list"
+        fi
+
+        count=0
+        while IFS= read -r -d '' file; do
+          relative="${file#pics/}"
+          # Match the original ./pics/* scope: direct files only.
+          if [[ "$relative" == */* || ! -f "$file" ]]; then
+            continue
+          fi
+          cp -- "$file" "$staging/$relative"
+          count=$((count + 1))
+        done < "$list"
+
+        echo "count=$count" >> "$GITHUB_OUTPUT"
+        echo "path=$staging" >> "$GITHUB_OUTPUT"
+        echo "New pics to upload: $count" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload newly added pics
+      if: steps.new-pics.outputs.count != '0'
       uses: jwyxym/jwyxym/s3@master
       with:
         s3_endpoint: ${{ secrets.S3_ENDPOINT }}
@@ -19,17 +56,7 @@ jobs:
         secret_key: ${{ secrets.S3_SECRET_KEY }}
         bucket: ${{ secrets.S3_BUCKET }}
         file_name: 'pics'
-        file_path: ./pics/*
-
-    - name: Upload to Bucket
-      uses: jwyxym/jwyxym/s3@master
-      with:
-        s3_endpoint: ${{ secrets.S3_ENDPOINT }}
-        access_key: ${{ secrets.S3_ACCESS_KEY }}
-        secret_key: ${{ secrets.S3_SECRET_KEY }}
-        bucket: ${{ secrets.S3_BUCKET }}
-        file_name: xiao.ypk
-        file_path: ./xiao.ypk
+        file_path: ${{ steps.new-pics.outputs.path }}/*
 
   push-pack:
     runs-on: ubuntu-latest
@@ -57,6 +84,16 @@ jobs:
     - name: Zip Pack
       run: |
         zip -r xiao.ypk pics/ script/ *.conf *.ini *.cdb
+
+    - name: Upload to Bucket
+      uses: jwyxym/jwyxym/s3@master
+      with:
+        s3_endpoint: ${{ secrets.S3_ENDPOINT }}
+        access_key: ${{ secrets.S3_ACCESS_KEY }}
+        secret_key: ${{ secrets.S3_SECRET_KEY }}
+        bucket: ${{ secrets.S3_BUCKET }}
+        file_name: xiao.ypk
+        file_path: ./xiao.ypk
 
     - name: Push to Server
       run: |

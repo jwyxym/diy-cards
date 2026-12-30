@@ -55,6 +55,7 @@ jobs:
         access_key: ${{ secrets.S3_ACCESS_KEY }}
         secret_key: ${{ secrets.S3_SECRET_KEY }}
         bucket: ${{ secrets.S3_BUCKET }}
+        content_type: 'image/jpeg'
         file_name: 'pics'
         file_path: ${{ steps.new-pics.outputs.path }}/*
 
